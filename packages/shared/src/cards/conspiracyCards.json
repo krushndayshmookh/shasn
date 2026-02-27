@@ -1,0 +1,222 @@
+[
+  {
+    "id": "cc_001",
+    "name": "The Smear",
+    "description": "Target a player. They lose 2 Public Trust immediately.",
+    "flavourText": "It doesn't have to be true. It just has to spread.",
+    "cost": { "campaignFunds": 1, "mediaAttention": 1 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "publicTrust", "amount": 2, "fromTarget": true, "toSelf": false }
+  },
+  {
+    "id": "cc_002",
+    "name": "Voter Suppression",
+    "description": "Remove 1 non-majority voter token from any zone.",
+    "flavourText": "The ballot box is the last battlefield. Make sure the wrong people can't find it.",
+    "cost": { "campaignFunds": 2 },
+    "isInterrupt": false,
+    "effectType": "remove_voter",
+    "effectData": { "targetAny": true, "count": 1 }
+  },
+  {
+    "id": "cc_003",
+    "name": "Backchannel Deal",
+    "description": "Steal 2 Campaign Funds from any player.",
+    "flavourText": "The handshake happens where cameras can't see.",
+    "cost": { "publicTrust": 1 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "campaignFunds", "amount": 2, "fromTarget": true, "toSelf": true }
+  },
+  {
+    "id": "cc_004",
+    "name": "Flash Mob",
+    "description": "Place 1 voter token in any zone for free.",
+    "flavourText": "Hundreds appear from nowhere. They vote and vanish.",
+    "cost": { "streetClout": 2 },
+    "isInterrupt": false,
+    "effectType": "add_voter_self",
+    "effectData": { "count": 1 }
+  },
+  {
+    "id": "cc_005",
+    "name": "Zone Lockdown",
+    "description": "Target a zone. No player can place new voters there until your next turn.",
+    "flavourText": "Bureaucratic red tape deployed as a weapon.",
+    "cost": { "campaignFunds": 1, "publicTrust": 1 },
+    "isInterrupt": false,
+    "effectType": "block_zone",
+    "effectData": { "duration": 1 }
+  },
+  {
+    "id": "cc_006",
+    "name": "Double Agent",
+    "description": "Swap one of your voter tokens with an opponent's voter token in the same zone.",
+    "flavourText": "Loyalties are fluid in this business.",
+    "cost": { "mediaAttention": 1, "streetClout": 1 },
+    "isInterrupt": false,
+    "effectType": "swap_voters",
+    "effectData": {}
+  },
+  {
+    "id": "cc_007",
+    "name": "Adrenaline Shot",
+    "description": "Your next ideology card resource gains are doubled.",
+    "flavourText": "Whatever it takes to get through the next debate.",
+    "cost": { "campaignFunds": 1 },
+    "isInterrupt": false,
+    "effectType": "double_next_resources",
+    "effectData": {}
+  },
+  {
+    "id": "cc_008",
+    "name": "Deep State Intercept",
+    "description": "Look at the top 3 ideology cards and rearrange them.",
+    "flavourText": "Someone always knows what's coming next.",
+    "cost": { "mediaAttention": 2 },
+    "isInterrupt": false,
+    "effectType": "peek_deck",
+    "effectData": { "count": 3 }
+  },
+  {
+    "id": "cc_009",
+    "name": "Emergency Session",
+    "description": "Take an extra turn immediately after your current turn ends.",
+    "flavourText": "The crisis is convenient when you manufactured it.",
+    "cost": { "campaignFunds": 2, "mediaAttention": 1 },
+    "isInterrupt": false,
+    "effectType": "extra_turn",
+    "effectData": {}
+  },
+  {
+    "id": "cc_010",
+    "name": "Legal Challenge",
+    "description": "Nullify the last majority formed by any opponent. Their voters stay but the majority is voided.",
+    "flavourText": "The courts move slower than the news cycle. Use that.",
+    "cost": { "publicTrust": 2, "campaignFunds": 1 },
+    "isInterrupt": true,
+    "effectType": "nullify_majority",
+    "effectData": {}
+  },
+  {
+    "id": "cc_011",
+    "name": "Funding Freeze",
+    "description": "All opponents each lose 1 Campaign Fund.",
+    "flavourText": "When the money dries up, so does the campaign.",
+    "cost": { "campaignFunds": 2 },
+    "isInterrupt": false,
+    "effectType": "resource_drain_all",
+    "effectData": { "resource": "campaignFunds", "amount": 1 }
+  },
+  {
+    "id": "cc_012",
+    "name": "Plagiarist",
+    "description": "Copy the ideology card answer of the previous player — gain the same resources they just received.",
+    "flavourText": "Why have original policies when you can steal the popular ones?",
+    "cost": { "mediaAttention": 1 },
+    "isInterrupt": true,
+    "effectType": "copy_ideology",
+    "effectData": {}
+  },
+  {
+    "id": "cc_013",
+    "name": "Relocator",
+    "description": "Move one of your voter tokens from any zone to any adjacent zone.",
+    "flavourText": "Redistricting begins on the ground level.",
+    "cost": { "campaignFunds": 1, "streetClout": 1 },
+    "isInterrupt": false,
+    "effectType": "move_voter",
+    "effectData": { "ownOnly": true, "adjacentOnly": true }
+  },
+  {
+    "id": "cc_014",
+    "name": "Spin Doctor",
+    "description": "Gain +3 Media Attention immediately.",
+    "flavourText": "Any story can become the right story with the right framing.",
+    "cost": { "campaignFunds": 1 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "mediaAttention", "amount": 3, "fromTarget": false, "toSelf": true }
+  },
+  {
+    "id": "cc_015",
+    "name": "Whistleblower",
+    "description": "Target an opponent. Reveal their resource totals to all players for 2 turns.",
+    "flavourText": "Transparency as a weapon.",
+    "cost": { "publicTrust": 1 },
+    "isInterrupt": false,
+    "effectType": "peek_deck",
+    "effectData": { "targetResources": true }
+  },
+  {
+    "id": "cc_016",
+    "name": "Neighbourhood Watch",
+    "description": "Place 2 voter tokens in any single zone.",
+    "flavourText": "Eyes everywhere. Votes everywhere.",
+    "cost": { "streetClout": 2, "publicTrust": 1 },
+    "isInterrupt": false,
+    "effectType": "add_voter_self",
+    "effectData": { "count": 2 }
+  },
+  {
+    "id": "cc_017",
+    "name": "Trust Collapse",
+    "description": "All players (including yourself) lose 1 Public Trust. You gain 1 Street Clout.",
+    "flavourText": "Burn it all down and stand in the ashes.",
+    "cost": { "streetClout": 1 },
+    "isInterrupt": false,
+    "effectType": "resource_drain_all",
+    "effectData": { "resource": "publicTrust", "amount": 1, "selfGain": { "streetClout": 1 } }
+  },
+  {
+    "id": "cc_018",
+    "name": "Dark Money Pipeline",
+    "description": "Gain +3 Campaign Funds.",
+    "flavourText": "Money arrives from nowhere. It's best not to ask.",
+    "cost": { "publicTrust": 2 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "campaignFunds", "amount": 3, "fromTarget": false, "toSelf": true }
+  },
+  {
+    "id": "cc_019",
+    "name": "Counterspy",
+    "description": "Play in response to any Conspiracy card. Negate its effect entirely.",
+    "flavourText": "Every operation has a counter-operation.",
+    "cost": { "campaignFunds": 1, "mediaAttention": 1 },
+    "isInterrupt": true,
+    "effectType": "nullify_majority",
+    "effectData": { "negateConspiracy": true }
+  },
+  {
+    "id": "cc_020",
+    "name": "Midnight Redistricting",
+    "description": "Move any one non-majority voter token from any zone to any adjacent zone.",
+    "flavourText": "Draw the lines at night. Count the votes in daylight.",
+    "cost": { "campaignFunds": 2, "publicTrust": 1 },
+    "isInterrupt": false,
+    "effectType": "move_voter",
+    "effectData": { "ownOnly": false, "adjacentOnly": true }
+  },
+  {
+    "id": "cc_021",
+    "name": "Populist Wave",
+    "description": "Gain +2 Street Clout and +1 Public Trust.",
+    "flavourText": "The people are angry. Channel it.",
+    "cost": { "mediaAttention": 2 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "streetClout", "amount": 2, "fromTarget": false, "toSelf": true, "bonus": { "publicTrust": 1 } }
+  },
+  {
+    "id": "cc_022",
+    "name": "Press Embargo",
+    "description": "Target an opponent. They lose 2 Media Attention.",
+    "flavourText": "Off the record. Permanently.",
+    "cost": { "campaignFunds": 1, "streetClout": 1 },
+    "isInterrupt": false,
+    "effectType": "steal_resource",
+    "effectData": { "resource": "mediaAttention", "amount": 2, "fromTarget": true, "toSelf": false }
+  }
+]

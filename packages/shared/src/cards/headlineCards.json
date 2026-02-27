@@ -1,0 +1,138 @@
+[
+  {
+    "id": "hl_001",
+    "headline": "ECONOMIC BOOM: Markets Hit Record High",
+    "flavourText": "Investors celebrate as the nation enters its longest period of growth in decades.",
+    "effectDescription": "All players gain +1 Campaign Fund.",
+    "effectType": "resource_all_gain",
+    "effectData": { "resource": "campaignFunds", "amount": 1 }
+  },
+  {
+    "id": "hl_002",
+    "headline": "SCANDAL ROCKS CAPITAL: Anonymous Source Drops Bombshell",
+    "flavourText": "A leaked memo has thrown the political class into chaos. Nobody is untouched.",
+    "effectDescription": "All players lose 1 Public Trust.",
+    "effectType": "resource_all_lose",
+    "effectData": { "resource": "publicTrust", "amount": 1 }
+  },
+  {
+    "id": "hl_003",
+    "headline": "VIRAL MOMENT: Politician's Gaffe Breaks The Internet",
+    "flavourText": "One awkward handshake becomes a national meme. The media can't look away.",
+    "effectDescription": "The player with the most Media Attention gains +2 Media Attention.",
+    "effectType": "resource_leader_gain",
+    "effectData": { "resource": "mediaAttention", "amount": 2, "leaderResource": "mediaAttention" }
+  },
+  {
+    "id": "hl_004",
+    "headline": "FACTORY STRIKE: Workers Walk Out Across Three Districts",
+    "flavourText": "Labour relations collapse overnight. The Factory District goes dark.",
+    "effectDescription": "Remove 1 voter token from the Factory District (non-majority, random).",
+    "effectType": "voter_remove_zone",
+    "effectData": { "zoneId": "factory", "count": 1 }
+  },
+  {
+    "id": "hl_005",
+    "headline": "STUDENT REVOLT: University Quarter Erupts",
+    "flavourText": "Thousands of students march, demanding reform. The quarter is ungovernable.",
+    "effectDescription": "Remove 1 voter token from the University Quarter (non-majority, random).",
+    "effectType": "voter_remove_zone",
+    "effectData": { "zoneId": "university", "count": 1 }
+  },
+  {
+    "id": "hl_006",
+    "headline": "GRASSROOTS SURGE: Community Organising Reaches New Heights",
+    "flavourText": "Neighbourhood networks buzz with civic energy. People power is ascendant.",
+    "effectDescription": "All players gain +1 Street Clout.",
+    "effectType": "resource_all_gain",
+    "effectData": { "resource": "streetClout", "amount": 1 }
+  },
+  {
+    "id": "hl_007",
+    "headline": "MEDIA BLACKOUT: Signal Lost Across Media Hub",
+    "flavourText": "An infrastructure failure silences broadcasters. The news cycle freezes.",
+    "effectDescription": "The Media Hub zone is frozen — no new voters can be placed there this round.",
+    "effectType": "zone_freeze",
+    "effectData": { "zoneId": "media_hub" }
+  },
+  {
+    "id": "hl_008",
+    "headline": "RECESSION FEARS: Consumer Confidence Plummets",
+    "flavourText": "Everyone tightens their belts. Campaign coffers dry up overnight.",
+    "effectDescription": "All players lose 1 Campaign Fund.",
+    "effectType": "resource_all_lose",
+    "effectData": { "resource": "campaignFunds", "amount": 1 }
+  },
+  {
+    "id": "hl_009",
+    "headline": "CELEBRITY ENDORSEMENT FRENZY: Stars Back Multiple Campaigns",
+    "flavourText": "Suddenly everyone has a famous friend. The spotlight is blinding.",
+    "effectDescription": "All players gain +2 Media Attention.",
+    "effectType": "resource_all_gain",
+    "effectData": { "resource": "mediaAttention", "amount": 2 }
+  },
+  {
+    "id": "hl_010",
+    "headline": "TRUST CRISIS: Poll Shows Record Low Faith In Politicians",
+    "flavourText": "A damning survey finds citizens trust no one. The system is in freefall.",
+    "effectDescription": "All players lose 2 Public Trust.",
+    "effectType": "resource_all_lose",
+    "effectData": { "resource": "publicTrust", "amount": 2 }
+  },
+  {
+    "id": "hl_011",
+    "headline": "BORDER TENSIONS ESCALATE: National Security Dominates Coverage",
+    "flavourText": "The Border Town is a flashpoint. Every camera points that way.",
+    "effectDescription": "The player with the most voters in Border Town gains +1 Media Attention and +1 Street Clout.",
+    "effectType": "majority_bonus",
+    "effectData": { "zoneId": "border", "gains": { "mediaAttention": 1, "streetClout": 1 } }
+  },
+  {
+    "id": "hl_012",
+    "headline": "CONSPIRACY UNCOVERED: Dark Network of Operatives Exposed",
+    "flavourText": "Investigative journalists blow the lid off a clandestine political operation.",
+    "effectDescription": "Each player may draw 1 Conspiracy Card from the deck for free.",
+    "effectType": "conspiracy_free",
+    "effectData": { "count": 1 }
+  },
+  {
+    "id": "hl_013",
+    "headline": "HARBOUR SCANDAL: Corruption at The Docks",
+    "flavourText": "Smuggling routes, bribed officials, and missing cargo shake The Harbor.",
+    "effectDescription": "Remove 1 voter token from The Harbor (non-majority, random).",
+    "effectType": "voter_remove_zone",
+    "effectData": { "zoneId": "harbor", "count": 1 }
+  },
+  {
+    "id": "hl_014",
+    "headline": "POPULIST WAVE: Street Clout Surges Nationwide",
+    "flavourText": "Anti-establishment feeling reaches fever pitch. The people demand to be heard.",
+    "effectDescription": "All players gain +2 Street Clout.",
+    "effectType": "resource_all_gain",
+    "effectData": { "resource": "streetClout", "amount": 2 }
+  },
+  {
+    "id": "hl_015",
+    "headline": "THE BIG REVEAL: Explosive Documentary Airs Tonight",
+    "flavourText": "A filmmaker exposes every political dirty trick in prime time. Nobody looks clean.",
+    "effectDescription": "The player currently in last place (fewest majority voters) gains +2 of any resource.",
+    "effectType": "resource_last_gain",
+    "effectData": { "amount": 2 }
+  },
+  {
+    "id": "hl_016",
+    "headline": "HIGHLAND REBELLION: Rural Communities Break Away",
+    "flavourText": "Farmers and miners in The Highlands announce a voter boycott. The zone is in chaos.",
+    "effectDescription": "The Highlands zone is frozen — no new voters can be placed there this round.",
+    "effectType": "zone_freeze",
+    "effectData": { "zoneId": "highlands" }
+  },
+  {
+    "id": "hl_017",
+    "headline": "PUBLIC TRUST RESTORATION ACT PASSES",
+    "flavourText": "A sweeping transparency law forces politicians to open their books. Trust rebounds.",
+    "effectDescription": "All players gain +1 Public Trust.",
+    "effectType": "resource_all_gain",
+    "effectData": { "resource": "publicTrust", "amount": 1 }
+  }
+]

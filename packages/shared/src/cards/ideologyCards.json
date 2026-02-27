@@ -1,0 +1,677 @@
+[
+  {
+    "id": "ic_001",
+    "question": "A megacorporation wants to build a factory in the poorest district, creating 500 jobs but doubling pollution levels. What do you do?",
+    "context": "The economy needs a boost, but locals are already sick.",
+    "choiceA": {
+      "text": "Approve the factory. Jobs matter more than ideals right now.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Block it. No community should be a sacrifice zone for profit.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_002",
+    "question": "A famous entertainer offers to headline your campaign rally — but they have controversial opinions. Do you accept?",
+    "context": "Visibility is everything, but not all press is good press.",
+    "choiceA": {
+      "text": "Take the deal. Eyeballs are eyeballs.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 3 }
+    },
+    "choiceB": {
+      "text": "Decline politely. Your values aren't for sale.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_003",
+    "question": "A leaked document proves your rival accepted illegal donations. Do you release it to the press?",
+    "context": "The timing could destroy them — or backfire spectacularly.",
+    "choiceA": {
+      "text": "Release everything. The public deserves to know.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "mediaAttention": 2 }
+    },
+    "choiceB": {
+      "text": "Report it through proper channels and stay clean.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_004",
+    "question": "The national infrastructure fund can either repair crumbling inner-city roads or build a new expressway to wealthy suburbs. You have the deciding vote.",
+    "context": "Infrastructure shapes who gets opportunity.",
+    "choiceA": {
+      "text": "The expressway creates more economic activity overall.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Fix the inner-city roads. Those communities have waited long enough.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "publicTrust": 1 }
+    }
+  },
+  {
+    "id": "ic_005",
+    "question": "A tabloid offers to run a flattering three-page spread on you in exchange for a vague promise of 'favourable policy' later. Do you agree?",
+    "context": "Political currency comes in many forms.",
+    "choiceA": {
+      "text": "Agree. Exposure now, details later.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Refuse. Backdoor deals corrode democracy.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_006",
+    "question": "Protesters occupy the central square, demanding economic reform. Security forces ask for permission to clear them out.",
+    "context": "Order vs. the right to dissent.",
+    "choiceA": {
+      "text": "Clear the square. Public spaces must remain open.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "streetClout": 2 }
+    },
+    "choiceB": {
+      "text": "Let them protest. Meet with their leaders instead.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_007",
+    "question": "A tech billionaire privately offers to fund your entire campaign — no strings attached, they claim. Do you accept?",
+    "context": "Unlimited money, unlimited suspicion.",
+    "choiceA": {
+      "text": "Accept. You can't run a campaign on good intentions.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 3 }
+    },
+    "choiceB": {
+      "text": "Decline. Independent campaigns build real trust.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_008",
+    "question": "Your party's poll numbers collapse. A consultant says you need to pivot your message entirely, abandoning your core platform.",
+    "context": "Survive now or stand on principle?",
+    "choiceA": {
+      "text": "Pivot hard. Winning is the only way to implement any change.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Hold the line. Real supporters respect conviction.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_009",
+    "question": "The opposition leader proposes an unexpected alliance on a single critical vote. It would help the country but strengthen their image.",
+    "context": "Bipartisanship rarely comes without a cost.",
+    "choiceA": {
+      "text": "Reject it. United fronts only weaken your brand.",
+      "ideologue": "supremo",
+      "resources": { "streetClout": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Accept. Country first, politics second.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_010",
+    "question": "A local radio station with massive reach is dying financially. They want a bailout in exchange for editorial support.",
+    "context": "Media independence hangs in the balance.",
+    "choiceA": {
+      "text": "Fund them. Access to their audience is worth it.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Let the market decide. Buying press is corruption.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "publicTrust": 1 }
+    }
+  },
+  {
+    "id": "ic_011",
+    "question": "A whistleblower inside a government agency offers to share damning internal reports. They need your protection to come forward.",
+    "context": "Truth at a personal cost.",
+    "choiceA": {
+      "text": "Protect them and publish. Truth must win.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Stay out of it. You can't afford the legal exposure.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_012",
+    "question": "The city council can either fund an arts programme in struggling neighbourhoods or reduce business taxes to attract investment.",
+    "context": "Culture vs capital.",
+    "choiceA": {
+      "text": "Cut taxes. Economic growth lifts everyone eventually.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Fund the arts. Communities need soul, not just income.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_013",
+    "question": "A foreign state offers trade benefits conditional on you publicly praising their government's human rights record.",
+    "context": "Pragmatism meets principle on the world stage.",
+    "choiceA": {
+      "text": "Take the deal. Trade feeds families.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 3 }
+    },
+    "choiceB": {
+      "text": "Refuse. You won't become a mouthpiece for oppressors.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_014",
+    "question": "Your opponent makes a factual but wildly exaggerated claim during a televised debate. Do you aggressively fact-check them live?",
+    "context": "The moment could define the race.",
+    "choiceA": {
+      "text": "Go for the throat. Dominate the moment.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 3 }
+    },
+    "choiceB": {
+      "text": "Calmly correct the record. Let the facts speak.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_015",
+    "question": "Youth turnout is low. You can either target senior voters with proven higher turnout, or invest in an expensive youth mobilisation drive.",
+    "context": "Short-term certainty vs. long-term demographics.",
+    "choiceA": {
+      "text": "Go where the votes already are. Target seniors.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Invest in the youth. They are the future.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_016",
+    "question": "A shadowy political action committee starts running attack ads on your behalf — ads you did not authorise.",
+    "context": "Dark money does dirty work.",
+    "choiceA": {
+      "text": "Stay silent. The ads are effective.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "mediaAttention": 2 }
+    },
+    "choiceB": {
+      "text": "Publicly condemn and distance yourself.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_017",
+    "question": "A minor political scandal from a decade ago resurfaces. You can spin it, or address it head-on in a press conference.",
+    "context": "Transparency is risky. Spin is riskier.",
+    "choiceA": {
+      "text": "Get out in front of it. Full transparency.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Redirect attention. Make the news about something else.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    }
+  },
+  {
+    "id": "ic_018",
+    "question": "The city has a budget surplus. Citizens are split: tax rebates or infrastructure investment?",
+    "context": "Every dollar has a constituency.",
+    "choiceA": {
+      "text": "Return the money to taxpayers. It's their money.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Invest in public goods. Now is the time to build.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "publicTrust": 1 }
+    }
+  },
+  {
+    "id": "ic_019",
+    "question": "A reporter asks your view on a complex foreign conflict. Any answer alienates a large voting bloc.",
+    "context": "Sometimes silence speaks loudest.",
+    "choiceA": {
+      "text": "Give a decisive, opinionated answer. Show leadership.",
+      "ideologue": "supremo",
+      "resources": { "mediaAttention": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Pivot to domestic issues. Don't get drawn in.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    }
+  },
+  {
+    "id": "ic_020",
+    "question": "Labour unions threaten to strike during campaign season. Their demands are fair but costly to the city budget.",
+    "context": "Workers vs. the balance sheet.",
+    "choiceA": {
+      "text": "Side with the workers. Solidarity wins elections.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Negotiate a minimal settlement. Fiscal responsibility first.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_021",
+    "question": "Your campaign manager suggests a robo-call campaign — thousands of automated messages daily — to saturate swing districts.",
+    "context": "Volume vs. authenticity.",
+    "choiceA": {
+      "text": "Do it. Data shows it moves numbers.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 1, "mediaAttention": 2 }
+    },
+    "choiceB": {
+      "text": "Refuse. Humans deserve human contact.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_022",
+    "question": "A housing developer wants to demolish a historic community centre to build luxury condos. They contribute heavily to your party.",
+    "context": "Loyalty and legacy collide.",
+    "choiceA": {
+      "text": "Approve the development. Growth requires sacrifice.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 3 }
+    },
+    "choiceB": {
+      "text": "Block the demolition. History and community matter.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_023",
+    "question": "An opposition senator is hospitalised days before a crucial vote. Your party pressures you to push through legislation while they're absent.",
+    "context": "Power without opposition is a dangerous thing.",
+    "choiceA": {
+      "text": "Push it through. Opportunities don't wait.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Delay the vote. Every voice deserves to be heard.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_024",
+    "question": "A major newspaper editorial board endorses you — if you agree to appear on their weekend talk show and field tough questions.",
+    "context": "Earned credibility or earned exposure?",
+    "choiceA": {
+      "text": "Accept. Earn the endorsement under pressure.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Decline. You don't need their approval.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "streetClout": 2 }
+    }
+  },
+  {
+    "id": "ic_025",
+    "question": "Climate scientists warn a local coastal zone will flood within a decade. Relocation is expensive; denial is cheaper short-term.",
+    "context": "Science vs. short-term politics.",
+    "choiceA": {
+      "text": "Fund an immediate relocation programme.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Commission another study. Avoid the cost for now.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_026",
+    "question": "A campaign donor asks you to attend a private gala — a $10,000-a-plate dinner that excludes ordinary citizens entirely.",
+    "context": "Access and money walk hand in hand.",
+    "choiceA": {
+      "text": "Attend. These relationships fund campaigns.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 3 }
+    },
+    "choiceB": {
+      "text": "Decline. Show that you are not for sale.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_027",
+    "question": "A social media influencer with 5 million followers offers to campaign for you. They are divisive but enormously popular.",
+    "context": "Clicks vs. credibility.",
+    "choiceA": {
+      "text": "Partner with them. Their reach is unmatched.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 3 }
+    },
+    "choiceB": {
+      "text": "Keep your distance. You earn trust quietly.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_028",
+    "question": "The police chief asks for emergency authority to surveil protest organisers without a warrant, citing 'national security'.",
+    "context": "Safety and civil liberties rarely coexist comfortably.",
+    "choiceA": {
+      "text": "Grant the authority. Security comes first.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "streetClout": 2 }
+    },
+    "choiceB": {
+      "text": "Refuse. Civil liberties are non-negotiable.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_029",
+    "question": "Your campaign can afford one last major spend: a celebrity-studded concert fundraiser, or intensive volunteer field operations.",
+    "context": "Flash vs. fundamentals.",
+    "choiceA": {
+      "text": "Concert. Excitement drives donations.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Field ops. Real votes are won door by door.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "publicTrust": 1 }
+    }
+  },
+  {
+    "id": "ic_030",
+    "question": "An anonymous donor offers to pay for opposition research on your rivals. The cost is zero. The ethics are murky.",
+    "context": "Information is power, whatever the source.",
+    "choiceA": {
+      "text": "Take it. You need every advantage.",
+      "ideologue": "supremo",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Refuse. You win on ideas, not dirt.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_031",
+    "question": "A historic neighbourhood is being gentrified. Long-term residents are being displaced. You can pass protective rent controls.",
+    "context": "Community vs. the market.",
+    "choiceA": {
+      "text": "Pass rent controls immediately.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Market forces will balance it out. Don't interfere.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_032",
+    "question": "The regional broadcaster wants to host a prime-time debate, but only if you agree to their format — which heavily favours your opponent.",
+    "context": "No platform vs. a loaded platform.",
+    "choiceA": {
+      "text": "Accept. Show up and outperform despite the odds.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 3 }
+    },
+    "choiceB": {
+      "text": "Decline and call out the biased format publicly.",
+      "ideologue": "supremo",
+      "resources": { "mediaAttention": 1, "streetClout": 2 }
+    }
+  },
+  {
+    "id": "ic_033",
+    "question": "An investigative journalist reveals that your campaign manager has a history of dirty tactics. Do you fire them?",
+    "context": "Clean hands or winning strategy?",
+    "choiceA": {
+      "text": "Fire them. Integrity must be maintained.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    },
+    "choiceB": {
+      "text": "Defend them. Loyalty rewards loyalty.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "streetClout": 2 }
+    }
+  },
+  {
+    "id": "ic_034",
+    "question": "A grassroots movement in your district demands your signature on a binding community pledge — it's popular but limits your flexibility.",
+    "context": "Accountability is a double-edged sword.",
+    "choiceA": {
+      "text": "Sign it. Make the commitment and mean it.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Decline graciously. You can't govern with a straitjacket.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_035",
+    "question": "Your party leadership demands you vote against a bill that would benefit your local district enormously.",
+    "context": "Party discipline vs. constituent service.",
+    "choiceA": {
+      "text": "Defy the party. Your district comes first.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Fall in line. You need the party machine behind you.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_036",
+    "question": "Pharmaceutical companies offer to fund a major public health campaign if you protect their patent monopolies.",
+    "context": "Health policy as transaction.",
+    "choiceA": {
+      "text": "Accept the partnership. Health outcomes improve regardless.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Refuse and push for generic medicine access instead.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_037",
+    "question": "Your aide discovers your rival is planning a major rally in your home district. You can book the same venue on the same day.",
+    "context": "Sabotage by scheduling.",
+    "choiceA": {
+      "text": "Book it. Block their momentum.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "streetClout": 2 }
+    },
+    "choiceB": {
+      "text": "Let them have it. Win on substance, not sabotage.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_038",
+    "question": "A popular reality TV show invites you for a segment. It's silly but reaches millions of non-political viewers.",
+    "context": "Dignity vs. reach.",
+    "choiceA": {
+      "text": "Do it. New audiences win elections.",
+      "ideologue": "showstopper",
+      "resources": { "mediaAttention": 3 }
+    },
+    "choiceB": {
+      "text": "Decline. You are a serious candidate for serious times.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "publicTrust": 2 }
+    }
+  },
+  {
+    "id": "ic_039",
+    "question": "A water privatisation scheme promises efficient services but strips community control of a public utility.",
+    "context": "Efficiency at the cost of sovereignty.",
+    "choiceA": {
+      "text": "Support privatisation. Private firms deliver better.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Keep water public. It's a human right, not a commodity.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_040",
+    "question": "Your final campaign ad slot is empty. You can run a positive vision ad or a hard-hitting attack ad against your opponent.",
+    "context": "How you win shapes how you govern.",
+    "choiceA": {
+      "text": "Go negative. It works and you need every vote.",
+      "ideologue": "supremo",
+      "resources": { "mediaAttention": 2, "campaignFunds": 1 }
+    },
+    "choiceB": {
+      "text": "Stay positive. Win with your vision, not their failures.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "mediaAttention": 1 }
+    }
+  },
+  {
+    "id": "ic_041",
+    "question": "A rival party member offers you sensitive internal polling data — stolen from their own party. Do you use it?",
+    "context": "Insight born of betrayal.",
+    "choiceA": {
+      "text": "Use it. You didn't steal it.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 1, "mediaAttention": 2 }
+    },
+    "choiceB": {
+      "text": "Refuse and report the leak. Character matters.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_042",
+    "question": "The housing crisis is acute. You can either push for rapid deregulation to spur construction, or expand social housing.",
+    "context": "Two paths to the same broken system.",
+    "choiceA": {
+      "text": "Deregulate. Let the market build its way out.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Expand social housing. The market built this crisis.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_043",
+    "question": "A business lobbying group will fund your entire get-out-the-vote operation if you co-sponsor their deregulation bill.",
+    "context": "Transactional democracy at scale.",
+    "choiceA": {
+      "text": "Take the deal. Voter turnout is worth the compromise.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "streetClout": 1 }
+    },
+    "choiceB": {
+      "text": "Reject it. Voter operations should never be sold.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 2, "streetClout": 1 }
+    }
+  },
+  {
+    "id": "ic_044",
+    "question": "Your intern discovers your opponent's database was breached, and voter files are circulating online. You have access to them.",
+    "context": "Found data is still stolen data.",
+    "choiceA": {
+      "text": "Use the data. It's already out there.",
+      "ideologue": "supremo",
+      "resources": { "campaignFunds": 2, "mediaAttention": 1 }
+    },
+    "choiceB": {
+      "text": "Destroy your copy and alert your opponent.",
+      "ideologue": "idealist",
+      "resources": { "publicTrust": 3 }
+    }
+  },
+  {
+    "id": "ic_045",
+    "question": "An economic shock hits your district. You can call for immediate austerity to balance books, or deficit spend to protect services.",
+    "context": "Pain now or pain deferred.",
+    "choiceA": {
+      "text": "Austerity. A balanced budget is fiscal responsibility.",
+      "ideologue": "capitalist",
+      "resources": { "campaignFunds": 2, "publicTrust": 1 }
+    },
+    "choiceB": {
+      "text": "Protect services. People can't wait for theory to help them.",
+      "ideologue": "idealist",
+      "resources": { "streetClout": 2, "publicTrust": 1 }
+    }
+  }
+]
