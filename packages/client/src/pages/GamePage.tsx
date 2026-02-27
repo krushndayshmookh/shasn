@@ -10,7 +10,7 @@ import { Chat } from '../components/UI/Chat';
 import { VictoryScreen } from '../components/UI/VictoryScreen';
 import { PhaseBar } from '../components/UI/PhaseBar';
 import { GerrymanderPanel } from '../components/Board/GerrymanderPanel';
-import { HeadlineModal } from '../components/Cards/HeadlineModal';
+import { HeadlineNotification } from '../components/Cards/HeadlineNotification';
 import { StartingResourcePicker } from '../components/UI/StartingResourcePicker';
 import { ResourceDiscardPanel } from '../components/UI/ResourceDiscardPanel';
 import { TradePanel } from '../components/UI/TradePanel';
@@ -20,112 +20,111 @@ import { IdeologuePowerPanel } from '../components/UI/IdeologuePowerPanel';
 
 export function GamePage() {
   const { gameState, playerId, isMyTurn, actionError, endTurn } = useGame();
-  const [showChat, setShowChat] = useState(false);
+  const [rightTab, setRightTab] = useState<'log' | 'chat'>('log');
 
   if (!gameState) return null;
 
   const phase = gameState.phase;
   const myPlayer = gameState.players.find(p => p.id === playerId);
-
-  const showSetup = phase === 'choose_starting_resources';
-  const showIdeology = phase === 'resolve_ideology' && !!gameState.currentIdeologyCard;
-  const showDiscard = phase === 'resource_discard';
-  const showAction = phase === 'action_phase' && isMyTurn;
-  const showBetweenTurns = phase === 'between_turns';
+  const isMyAction = phase === 'action_phase' && isMyTurn;
   const hasPendingVoters = myPlayer && myPlayer.pendingVoterCards.length > 0;
 
   return (
     <div style={styles.root}>
-      {/* Victory Screen */}
       {gameState.winner && <VictoryScreen />}
-
-      {/* Headline toast */}
-      <HeadlineModal />
-
-      {/* Phase Bar */}
+      <HeadlineNotification />
       <PhaseBar />
 
-      {/* Main layout */}
       <div style={styles.layout}>
-        {/* Left: Players */}
-        <aside style={styles.sidebar}>
+        {/* ── Left: Players + Conspiracy Hand ── */}
+        <aside style={styles.leftSidebar}>
           <PlayerPanel />
           {myPlayer && <ConspiracyCardHand />}
         </aside>
 
-        {/* Center: Board + action panels */}
-        <main style={styles.main}>
-          {actionError && (
-            <div style={styles.actionError} className="animate-fade-in">⚠ {actionError}</div>
-          )}
-
-          {/* Setup phase */}
-          {showSetup && <StartingResourcePicker />}
-
-          {/* Ideology side panel renders inline, not as modal */}
-          {showIdeology && <IdeologyCardPanel />}
-
-          {/* Resource discard */}
-          {showDiscard && <ResourceDiscardPanel />}
-
-          {/* Between turns */}
-          {showBetweenTurns && <BetweenTurnsPanel />}
-
-          {/* The Board is always visible */}
+        {/* ── Center: Board ONLY (stable, no layout shift) ── */}
+        <main style={styles.center}>
           <Board />
 
-          {/* Action phase panels (only for active player) */}
-          {showAction && (
-            <div style={styles.actionPanels}>
-              <CardShop />
-              <div style={styles.actionRow}>
-                <GerrymanderPanel />
-                <IdeologuePowerPanel />
-              </div>
-              <div style={styles.actionRow}>
-                <TradePanel />
-                <CoalitionPanel />
-              </div>
-
-              {hasPendingVoters && (
-                <div style={styles.placementHint}>
-                  📍 Click a zone on the board to place your {myPlayer!.pendingVoterCards.length} pending voter card{myPlayer!.pendingVoterCards.length > 1 ? 's' : ''}.
-                </div>
-              )}
-
-              <button className="btn btn-gold" onClick={endTurn} style={{ width: '100%' }}>
-                End Turn
-              </button>
+          {/* Minimal overlay hints on the board area */}
+          {hasPendingVoters && isMyAction && (
+            <div style={styles.boardHint}>
+              📍 Click a zone to place {myPlayer!.pendingVoterCards.length} pending voter{myPlayer!.pendingVoterCards.length > 1 ? 's' : ''}
             </div>
           )}
 
-          {/* If it's action phase but not my turn */}
           {phase === 'action_phase' && !isMyTurn && (
-            <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: 10, border: '1px solid var(--border)', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-              Waiting for {gameState.players[gameState.currentPlayerIndex].name} to finish their actions...
+            <div style={styles.boardHint}>
+              Waiting for {gameState.players[gameState.currentPlayerIndex].name}...
             </div>
           )}
         </main>
 
-        {/* Right: Log/Chat */}
+        {/* ── Right: Play Area (top) + Log/Chat (bottom) ── */}
         <aside style={styles.rightPanel}>
-          <div style={styles.tabs}>
-            <button
-              className={`btn btn-sm ${!showChat ? 'btn-gold' : 'btn-ghost'}`}
-              onClick={() => setShowChat(false)}
-              style={{ flex: 1 }}
-            >
-              Log
-            </button>
-            <button
-              className={`btn btn-sm ${showChat ? 'btn-gold' : 'btn-ghost'}`}
-              onClick={() => setShowChat(true)}
-              style={{ flex: 1 }}
-            >
-              Chat
-            </button>
+          {/* Play Area — scrollable, phase-dependent */}
+          <div style={styles.playArea}>
+            {actionError && (
+              <div style={styles.actionError}>⚠ {actionError}</div>
+            )}
+
+            {/* Setup */}
+            {phase === 'choose_starting_resources' && <StartingResourcePicker />}
+
+            {/* Ideology */}
+            {phase === 'resolve_ideology' && gameState.currentIdeologyCard && <IdeologyCardPanel />}
+
+            {/* Resource discard */}
+            {phase === 'resource_discard' && <ResourceDiscardPanel />}
+
+            {/* Between turns */}
+            {phase === 'between_turns' && <BetweenTurnsPanel />}
+
+            {/* Action phase — card shop, gerrymander, powers, trade, coalition, end turn */}
+            {isMyAction && (
+              <>
+                <CardShop />
+                <GerrymanderPanel />
+                <IdeologuePowerPanel />
+                <div style={styles.actionRow}>
+                  <TradePanel />
+                  <CoalitionPanel />
+                </div>
+                <button className="btn btn-gold" onClick={endTurn} style={{ width: '100%' }}>
+                  End Turn
+                </button>
+              </>
+            )}
+
+            {/* Nothing to do — show a quiet state */}
+            {phase === 'action_phase' && !isMyTurn && (
+              <div style={styles.quietState}>
+                It's {gameState.players[gameState.currentPlayerIndex].name}'s turn.
+                You can play interrupt conspiracy cards from your hand.
+              </div>
+            )}
           </div>
-          {showChat ? <Chat /> : <GameLog />}
+
+          {/* Log/Chat — fixed at bottom */}
+          <div style={styles.logChat}>
+            <div style={styles.tabs}>
+              <button
+                className={`btn btn-sm ${rightTab === 'log' ? 'btn-gold' : 'btn-ghost'}`}
+                onClick={() => setRightTab('log')}
+                style={{ flex: 1 }}
+              >
+                Log
+              </button>
+              <button
+                className={`btn btn-sm ${rightTab === 'chat' ? 'btn-gold' : 'btn-ghost'}`}
+                onClick={() => setRightTab('chat')}
+                style={{ flex: 1 }}
+              >
+                Chat
+              </button>
+            </div>
+            {rightTab === 'chat' ? <Chat /> : <GameLog />}
+          </div>
         </aside>
       </div>
     </div>
@@ -134,7 +133,7 @@ export function GamePage() {
 
 const styles: Record<string, React.CSSProperties> = {
   root: {
-    height: '100%',
+    height: '100vh',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -143,27 +142,62 @@ const styles: Record<string, React.CSSProperties> = {
   layout: {
     flex: 1,
     display: 'grid',
-    gridTemplateColumns: '220px 1fr 240px',
+    gridTemplateColumns: '200px 1fr 320px',
     overflow: 'hidden',
-    gap: 0,
   },
-  sidebar: {
+
+  // Left
+  leftSidebar: {
     borderRight: '1px solid var(--border)',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    gap: 0,
   },
-  main: {
+
+  // Center — board only, centered
+  center: {
     overflow: 'auto',
-    padding: '16px',
     display: 'flex',
     flexDirection: 'column',
-    gap: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '16px',
     position: 'relative',
   },
+  boardHint: {
+    position: 'absolute',
+    bottom: 12,
+    left: '50%',
+    transform: 'translateX(-50%)',
+    background: 'rgba(0,0,0,0.8)',
+    border: '1px solid var(--border-bright)',
+    borderRadius: 8,
+    padding: '6px 14px',
+    fontSize: 12,
+    color: 'var(--text-muted)',
+    whiteSpace: 'nowrap',
+    zIndex: 10,
+  },
+
+  // Right — split: play area (top, flex) + log/chat (bottom, fixed)
   rightPanel: {
     borderLeft: '1px solid var(--border)',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+  },
+  playArea: {
+    flex: 1,
+    overflowY: 'auto',
+    padding: '10px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+  },
+  logChat: {
+    height: 200,
+    minHeight: 160,
+    borderTop: '1px solid var(--border)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -171,34 +205,29 @@ const styles: Record<string, React.CSSProperties> = {
   tabs: {
     display: 'flex',
     gap: 4,
-    padding: '8px',
+    padding: '6px 8px',
     borderBottom: '1px solid var(--border)',
+  },
+
+  // Action phase
+  actionRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: 8,
   },
   actionError: {
     background: 'rgba(192,57,43,0.15)',
     border: '1px solid var(--red)',
     borderRadius: 8,
-    padding: '8px 14px',
+    padding: '6px 12px',
     color: 'var(--red-light)',
-    fontSize: 13,
+    fontSize: 12,
   },
-  actionPanels: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-  },
-  actionRow: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: 10,
-  },
-  placementHint: {
-    background: 'rgba(201,168,76,0.1)',
-    border: '1px solid var(--gold)',
-    borderRadius: 8,
-    padding: '10px 14px',
-    fontSize: 13,
-    color: 'var(--gold)',
+  quietState: {
+    padding: '16px',
     textAlign: 'center',
+    fontSize: 12,
+    color: 'var(--text-muted)',
+    fontStyle: 'italic',
   },
 };
