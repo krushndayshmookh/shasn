@@ -693,7 +693,8 @@ export function placeVoter(
   state: GameState,
   playerId: string,
   zoneId: string,
-  voterCardId: string
+  voterCardId: string,
+  slotIndex: number
 ): { state: GameState; error?: string } {
   if (state.phase !== 'action_phase') return { state, error: 'Not in action phase' };
   if (state.players[state.currentPlayerIndex].id !== playerId) return { state, error: 'Not your turn' };
@@ -713,10 +714,25 @@ export function placeVoter(
 
   if (available < voterCard.pegs) return { state, error: `Not enough space. Zone has ${available} slot(s) left.` };
 
-  // Place pegs — mark as volatile if placed in a volatile zone
+  // Validate slotIndex range
+  if (slotIndex < 0 || slotIndex >= zone.voterSlots) return { state, error: 'Invalid slot index' };
+
+  // Check that consecutive slots starting from slotIndex are free
+  const occupiedSlots = new Set(
+    state.voterTokens.filter(t => t.zoneId === zoneId).map(t => t.slotIndex)
+  );
+  for (let i = 0; i < voterCard.pegs; i++) {
+    const si = slotIndex + i;
+    if (si >= zone.voterSlots) return { state, error: `Not enough consecutive slots from position ${slotIndex}` };
+    if (occupiedSlots.has(si)) return { state, error: `Slot ${si + 1} is already occupied` };
+  }
+
+  // Place pegs — mark as volatile if placed in a volatile slot
   const newTokens: VoterToken[] = [];
   for (let i = 0; i < voterCard.pegs; i++) {
-    newTokens.push({ id: uid(), playerId, zoneId, isMajority: false, isVolatile: zone.isVolatile });
+    const si = slotIndex + i;
+    const isVolatileSlot = zone.volatileSlots.includes(si);
+    newTokens.push({ id: uid(), playerId, zoneId, slotIndex: si, isMajority: false, isVolatile: isVolatileSlot });
   }
 
   const newPending = player.pendingVoterCards.filter((_, i) => i !== cardIndex);
@@ -730,8 +746,9 @@ export function placeVoter(
 
   newState = addLog(newState, `${player.name} placed ${newTokens.length} voter(s) in ${zone.name}.`, 'action');
 
-  // Volatile zone: queue headline card (to resolve at end of turn)
-  if (zone.isVolatile && newState.headlineDeck.length > 0) {
+  // Volatile slot: queue headline card if any placed token is in a volatile slot
+  const anyVolatile = newTokens.some(t => t.isVolatile);
+  if (anyVolatile && newState.headlineDeck.length > 0) {
     const [hlCard, ...restHl] = newState.headlineDeck;
     newState = {
       ...newState,
@@ -829,8 +846,18 @@ export function performGerrymander(
   if (state.majorityHolders[toZoneId]) return { state, error: 'Cannot gerrymander into a zone with a majority' };
   if (isZoneFull(state, toZoneId)) return { state, error: 'Target zone is full' };
 
+  // Find first free slot in target zone
+  const occupiedInTarget = new Set(
+    state.voterTokens.filter(t => t.zoneId === toZoneId).map(t => t.slotIndex)
+  );
+  let freeSlot = -1;
+  for (let s = 0; s < toZone.voterSlots; s++) {
+    if (!occupiedInTarget.has(s)) { freeSlot = s; break; }
+  }
+  if (freeSlot === -1) return { state, error: 'No free slot in target zone' };
+
   const newTokens = state.voterTokens.map(t =>
-    t.id === tokenId ? { ...t, zoneId: toZoneId, isVolatile: toZone.isVolatile } : t
+    t.id === tokenId ? { ...t, zoneId: toZoneId, slotIndex: freeSlot, isVolatile: toZone.volatileSlots.includes(freeSlot) } : t
   );
 
   const player = state.players.find(p => p.id === playerId)!;
@@ -1220,8 +1247,16 @@ function applyConspiracyEffect(
       if (!zone || isZoneFull(state, targetZoneId) || state.majorityHolders[targetZoneId]) return state;
       const newTokens: VoterToken[] = [];
       const space = zone.voterSlots - countVotersInZone(state, targetZoneId);
-      for (let i = 0; i < Math.min(count, space); i++) {
-        newTokens.push({ id: uid(), playerId, zoneId: targetZoneId, isMajority: false, isVolatile: zone.isVolatile });
+      const occupiedSlots = new Set(
+        state.voterTokens.filter(t => t.zoneId === targetZoneId).map(t => t.slotIndex)
+      );
+      const freeSlots: number[] = [];
+      for (let s = 0; s < zone.voterSlots; s++) {
+        if (!occupiedSlots.has(s)) freeSlots.push(s);
+      }
+      for (let i = 0; i < Math.min(count, space, freeSlots.length); i++) {
+        const si = freeSlots[i];
+        newTokens.push({ id: uid(), playerId, zoneId: targetZoneId, slotIndex: si, isMajority: false, isVolatile: zone.volatileSlots.includes(si) });
       }
       let newState = { ...state, voterTokens: [...state.voterTokens, ...newTokens] };
       const maj = checkMajority(newState, targetZoneId);
@@ -1314,11 +1349,21 @@ function applyConspiracyEffect(
       const tokenToMove = candidates[0];
       if (isZoneFull(state, targetZoneId)) return state;
       const toZone = getZone(state, targetZoneId);
+      if (!toZone) return state;
+
+      const occupiedInTarget = new Set(
+        state.voterTokens.filter(t => t.zoneId === targetZoneId).map(t => t.slotIndex)
+      );
+      let freeSlot = -1;
+      for (let s = 0; s < toZone.voterSlots; s++) {
+        if (!occupiedInTarget.has(s)) { freeSlot = s; break; }
+      }
+      if (freeSlot === -1) return state;
 
       return {
         ...state,
         voterTokens: state.voterTokens.map(t =>
-          t.id === tokenToMove.id ? { ...t, zoneId: targetZoneId, isVolatile: toZone?.isVolatile ?? false } : t
+          t.id === tokenToMove.id ? { ...t, zoneId: targetZoneId, slotIndex: freeSlot, isVolatile: toZone.volatileSlots.includes(freeSlot) } : t
         ),
       };
     }
@@ -1921,7 +1966,7 @@ export function applyAction(state: GameState, action: GameAction): { state: Game
     case 'BUY_CONSPIRACY_CARD':
       return buyConspiracyCard(state, action.playerId, action.cardId, action.payment);
     case 'PLACE_VOTER':
-      return placeVoter(state, action.playerId, action.zoneId, action.voterCardId);
+      return placeVoter(state, action.playerId, action.zoneId, action.voterCardId, action.slotIndex);
     case 'PLAY_CONSPIRACY':
       return playConspiracyCard(state, action.playerId, action.cardId, action.targetPlayerId, action.targetZoneId);
     case 'GERRYMANDER':

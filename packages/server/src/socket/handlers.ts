@@ -6,6 +6,7 @@ import {
   drawIdeologyCard,
   advanceTurn,
   GAME_CONFIG,
+  ZONES,
 } from '@shasn/shared';
 import { AIPlayer } from '../game/AIPlayer';
 
@@ -106,9 +107,20 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
       case 'buy_conspiracy_card':
         gameAction = { type: 'BUY_CONSPIRACY_CARD', playerId: currentPlayer.id, cardId: aiAction.cardId, payment: aiAction.payment };
         break;
-      case 'place_voter':
-        gameAction = { type: 'PLACE_VOTER', playerId: currentPlayer.id, zoneId: aiAction.zoneId, voterCardId: aiAction.voterCardId };
+      case 'place_voter': {
+        const aiZone = ZONES.find(z => z.id === aiAction.zoneId);
+        const occupied = new Set(
+          (room.gameState?.voterTokens ?? []).filter(t => t.zoneId === aiAction.zoneId).map(t => t.slotIndex)
+        );
+        let aiSlot = 0;
+        if (aiZone) {
+          for (let s = 0; s < aiZone.voterSlots; s++) {
+            if (!occupied.has(s)) { aiSlot = s; break; }
+          }
+        }
+        gameAction = { type: 'PLACE_VOTER', playerId: currentPlayer.id, zoneId: aiAction.zoneId, voterCardId: aiAction.voterCardId, slotIndex: aiSlot };
         break;
+      }
       case 'gerrymander':
         gameAction = { type: 'GERRYMANDER', playerId: currentPlayer.id, tokenId: aiAction.tokenId, toZoneId: aiAction.toZoneId };
         break;
@@ -385,10 +397,10 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
     if (playerId) handleAction({ type: 'BUY_CONSPIRACY_CARD', playerId, cardId, payment: payment ?? {} });
   });
 
-  socket.on('place_voter', ({ zoneId, voterCardId }: { zoneId: string; voterCardId: string }) => {
+  socket.on('place_voter', ({ zoneId, voterCardId, slotIndex }: { zoneId: string; voterCardId: string; slotIndex: number }) => {
     const room = gm.getRoom(socket.id);
     const playerId = room?.socketToPlayerId.get(socket.id);
-    if (playerId) handleAction({ type: 'PLACE_VOTER', playerId, zoneId, voterCardId });
+    if (playerId) handleAction({ type: 'PLACE_VOTER', playerId, zoneId, voterCardId, slotIndex });
   });
 
   socket.on('play_conspiracy', ({

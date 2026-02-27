@@ -31,8 +31,8 @@ export interface Zone {
   id: string;
   name: string;
   voterSlots: number;
+  volatileSlots: number[];  // 0-indexed slot indices that are volatile
   majorityThreshold: number;
-  isVolatile: boolean;
   adjacentZones: string[];
   gridCol: number;
   gridRow: number;
@@ -42,8 +42,9 @@ export interface VoterToken {
   id: string;
   playerId: string;
   zoneId: string;
+  slotIndex: number;       // which slot this voter occupies (0-indexed)
   isMajority: boolean;
-  isVolatile: boolean;  // voter placed in a volatile spot — permanent, cannot be moved/removed
+  isVolatile: boolean;      // true if placed in a volatile slot — permanent
 }
 
 // ─── Cards ──────────────────────────────────────────────────────────────────
@@ -262,7 +263,7 @@ export interface ClientEvents {
   discard_resources: (data: { toDiscard: Partial<Resources> }) => void;
   buy_voter_card: (data: { cardId: string }) => void;
   buy_conspiracy_card: (data: { cardId: string; payment: Partial<Resources> }) => void;
-  place_voter: (data: { zoneId: string; voterCardId: string }) => void;
+  place_voter: (data: { zoneId: string; voterCardId: string; slotIndex: number }) => void;
   play_conspiracy: (data: { cardId: string; targetPlayerId?: string; targetZoneId?: string; payment?: Partial<Resources> }) => void;
   gerrymander: (data: { tokenId: string; toZoneId: string }) => void;
   use_ideologue_power: (data: { ideologue: IdeologueType; level: number; targetPlayerId?: string; targetZoneId?: string; targetTokenId?: string; resourcesSpent?: Partial<Resources>; resourcesGained?: Partial<Resources> }) => void;
@@ -305,7 +306,7 @@ export type GameAction =
   | { type: 'DISCARD_RESOURCES'; playerId: string; toDiscard: Partial<Resources> }
   | { type: 'BUY_VOTER_CARD'; playerId: string; cardId: string }
   | { type: 'BUY_CONSPIRACY_CARD'; playerId: string; cardId: string; payment: Partial<Resources> }
-  | { type: 'PLACE_VOTER'; playerId: string; zoneId: string; voterCardId: string }
+  | { type: 'PLACE_VOTER'; playerId: string; zoneId: string; voterCardId: string; slotIndex: number }
   | { type: 'PLAY_CONSPIRACY'; playerId: string; cardId: string; targetPlayerId?: string; targetZoneId?: string }
   | { type: 'GERRYMANDER'; playerId: string; tokenId: string; toZoneId: string }
   | { type: 'USE_IDEOLOGUE_POWER'; playerId: string; ideologue: IdeologueType; level: number; targetPlayerId?: string; targetZoneId?: string; targetTokenId?: string; resourcesSpent?: Partial<Resources>; resourcesGained?: Partial<Resources> }

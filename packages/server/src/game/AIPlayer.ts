@@ -224,7 +224,7 @@ export class AIPlayer {
         }
       }
 
-      if (z.isVolatile) score += 5;
+      if (z.volatileSlots.length > 0) score += 5;
       return { zoneId: z.id, score };
     });
 

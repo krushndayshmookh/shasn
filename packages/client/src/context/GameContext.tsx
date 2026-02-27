@@ -113,7 +113,7 @@ interface GameContextValue extends GameContextState {
   discardResources: (toDiscard: Partial<Resources>) => void;
   buyVoterCard: (cardId: string) => void;
   buyConspiracyCard: (cardId: string, payment: Partial<Resources>) => void;
-  placeVoter: (zoneId: string, voterCardId: string) => void;
+  placeVoter: (zoneId: string, voterCardId: string, slotIndex: number) => void;
   playConspiracy: (cardId: string, targetPlayerId?: string, targetZoneId?: string) => void;
   gerrymander: (tokenId: string, toZoneId: string) => void;
   useIdeologuePower: (ideologue: IdeologueType, level: number, opts?: {
@@ -251,7 +251,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     discardResources: (toDiscard) => emit('discard_resources', { toDiscard }),
     buyVoterCard: (cardId) => emit('buy_voter_card', { cardId }),
     buyConspiracyCard: (cardId, payment) => emit('buy_conspiracy_card', { cardId, payment }),
-    placeVoter: (zoneId, voterCardId) => emit('place_voter', { zoneId, voterCardId }),
+    placeVoter: (zoneId, voterCardId, slotIndex) => emit('place_voter', { zoneId, voterCardId, slotIndex }),
     playConspiracy: (cardId, targetPlayerId, targetZoneId) =>
       emit('play_conspiracy', { cardId, targetPlayerId, targetZoneId }),
     gerrymander: (tokenId, toZoneId) => emit('gerrymander', { tokenId, toZoneId }),
