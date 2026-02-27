@@ -1,9 +1,65 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGame } from '../../context/GameContext';
-import type { Resources } from '@shasn/shared';
+import { IDEOLOGUE_ICONS, IDEOLOGUE_COLORS, IDEOLOGUE_LABELS, RESOURCE_ICONS } from '@shasn/shared';
+import type { Resources, IdeologyCard } from '@shasn/shared';
+
+interface RevealState {
+  choice: 'A' | 'B';
+  ideologue: string;
+  resources: Partial<Resources>;
+  text: string;
+}
 
 export function IdeologyCardPanel() {
   const { gameState, isMyTurn, chooseIdeology, playerId } = useGame();
+  const [reveal, setReveal] = useState<RevealState | null>(null);
+
+  // Clear reveal when the card changes (next turn)
+  const cardId = gameState?.currentIdeologyCard?.question;
+  useEffect(() => {
+    setReveal(null);
+  }, [cardId]);
+
+  // Show reveal panel for 4 seconds after choice
+  if (reveal) {
+    const color = IDEOLOGUE_COLORS[reveal.ideologue] ?? '#aaa';
+    const icon = IDEOLOGUE_ICONS[reveal.ideologue] ?? '?';
+    const label = IDEOLOGUE_LABELS[reveal.ideologue] ?? reveal.ideologue;
+    const resEntries = Object.entries(reveal.resources).filter(([, v]) => v && v > 0);
+
+    return (
+      <div style={{ ...styles.panel, borderColor: color, boxShadow: `0 0 25px ${color}40` }} className="animate-fade-in">
+        <div style={styles.tag}>YOUR CHOICE REVEALED</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          <span style={{ fontSize: 28 }}>{icon}</span>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, color }}>{label}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Choice {reveal.choice}</div>
+          </div>
+        </div>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4, margin: '4px 0 8px', fontStyle: 'italic' }}>
+          "{reveal.text}"
+        </p>
+        {resEntries.length > 0 && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {resEntries.map(([key, val]) => (
+              <span key={key} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                padding: '4px 10px', borderRadius: 10,
+                background: `${color}15`, border: `1px solid ${color}40`,
+                fontSize: 14, fontWeight: 700, color: 'var(--text-primary)',
+              }}>
+                {RESOURCE_ICONS[key]} +{val}
+              </span>
+            ))}
+          </div>
+        )}
+        <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6, textAlign: 'center' }}>
+          Continuing in a moment...
+        </div>
+      </div>
+    );
+  }
 
   if (!gameState?.currentIdeologyCard) return null;
 
@@ -11,6 +67,21 @@ export function IdeologyCardPanel() {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
   const isCurrentPlayer = currentPlayer.id === playerId;
   const canChoose = isMyTurn && isCurrentPlayer;
+
+  const handleChoose = (choice: 'A' | 'B') => {
+    const chosen = choice === 'A' ? card.choiceA : card.choiceB;
+    // Show reveal immediately
+    setReveal({
+      choice,
+      ideologue: chosen.ideologue,
+      resources: chosen.resources,
+      text: chosen.text,
+    });
+    // Send to server after a brief moment so reveal is visible
+    setTimeout(() => {
+      chooseIdeology(choice);
+    }, 3000);
+  };
 
   return (
     <div style={styles.panel}>
@@ -31,20 +102,8 @@ export function IdeologyCardPanel() {
 
       <p style={styles.question}>{card.question}</p>
 
-      {/* Choices — only show the answer text, NOT the ideologue or resources */}
-      <ChoiceButton
-        choice="A"
-        label={card.choiceA.text}
-        onClick={() => chooseIdeology('A')}
-        enabled={canChoose}
-      />
-
-      <ChoiceButton
-        choice="B"
-        label={card.choiceB.text}
-        onClick={() => chooseIdeology('B')}
-        enabled={canChoose}
-      />
+      <ChoiceButton choice="A" label={card.choiceA.text} onClick={() => handleChoose('A')} enabled={canChoose} />
+      <ChoiceButton choice="B" label={card.choiceB.text} onClick={() => handleChoose('B')} enabled={canChoose} />
 
       {canChoose && (
         <p style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)', marginTop: 2, fontStyle: 'italic' }}>
