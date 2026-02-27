@@ -1,27 +1,6 @@
 import React from 'react';
 import { useGame } from '../../context/GameContext';
-import { IDEOLOGUE_ICONS, IDEOLOGUE_COLORS, RESOURCE_ICONS } from '@shasn/shared';
 import type { Resources } from '@shasn/shared';
-
-function ResourceDisplay({ resources }: { resources: Partial<Resources> }) {
-  const entries = Object.entries(resources).filter(([, v]) => v && v > 0);
-  if (entries.length === 0) return null;
-  return (
-    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-      {entries.map(([key, val]) => (
-        <span key={key} style={{
-          display: 'inline-flex', alignItems: 'center', gap: 3,
-          padding: '2px 6px', borderRadius: 10,
-          background: 'rgba(255,255,255,0.08)',
-          fontSize: 12, fontWeight: 700,
-          color: 'var(--text-primary)',
-        }}>
-          {RESOURCE_ICONS[key]} {val}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export function IdeologyCardPanel() {
   const { gameState, isMyTurn, chooseIdeology, playerId } = useGame();
@@ -35,7 +14,6 @@ export function IdeologyCardPanel() {
 
   return (
     <div style={styles.panel}>
-      {/* Header */}
       <div style={styles.header}>
         <span style={styles.tag}>IDEOLOGY CARD</span>
       </div>
@@ -53,25 +31,26 @@ export function IdeologyCardPanel() {
 
       <p style={styles.question}>{card.question}</p>
 
-      {/* Choice A */}
+      {/* Choices — only show the answer text, NOT the ideologue or resources */}
       <ChoiceButton
         choice="A"
         label={card.choiceA.text}
-        ideologue={card.choiceA.ideologue}
-        resources={card.choiceA.resources}
         onClick={() => chooseIdeology('A')}
         enabled={canChoose}
       />
 
-      {/* Choice B */}
       <ChoiceButton
         choice="B"
         label={card.choiceB.text}
-        ideologue={card.choiceB.ideologue}
-        resources={card.choiceB.resources}
         onClick={() => chooseIdeology('B')}
         enabled={canChoose}
       />
+
+      {canChoose && (
+        <p style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)', marginTop: 2, fontStyle: 'italic' }}>
+          Choose based on your stance — the outcome will be revealed after.
+        </p>
+      )}
 
       {!canChoose && (
         <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -83,14 +62,12 @@ export function IdeologyCardPanel() {
 }
 
 function ChoiceButton({
-  choice, label, ideologue, resources, onClick, enabled,
+  choice, label, onClick, enabled,
 }: {
-  choice: 'A' | 'B'; label: string; ideologue: string;
-  resources: Partial<Resources>; onClick: () => void; enabled: boolean;
+  choice: 'A' | 'B'; label: string;
+  onClick: () => void; enabled: boolean;
 }) {
   const [hovered, setHovered] = React.useState(false);
-  const color = IDEOLOGUE_COLORS[ideologue] ?? '#aaa';
-  const icon = IDEOLOGUE_ICONS[ideologue] ?? '?';
 
   return (
     <button
@@ -102,8 +79,8 @@ function ChoiceButton({
         width: '100%',
         padding: '10px 12px',
         borderRadius: 8,
-        border: `1px solid ${hovered && enabled ? color : 'var(--border)'}`,
-        background: hovered && enabled ? `${color}12` : 'var(--bg-tertiary)',
+        border: `1px solid ${hovered && enabled ? 'var(--gold)' : 'var(--border)'}`,
+        background: hovered && enabled ? 'rgba(201,168,76,0.08)' : 'var(--bg-tertiary)',
         cursor: enabled ? 'pointer' : 'default',
         textAlign: 'left',
         transition: 'all 0.2s',
@@ -113,12 +90,8 @@ function ChoiceButton({
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, color: 'var(--gold)' }}>{choice}</span>
-        <span style={{ fontSize: 10, fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 3 }}>
-          {icon} {ideologue}
-        </span>
       </div>
       <p style={{ color: 'var(--text-primary)', fontSize: 13, lineHeight: 1.4, margin: 0 }}>{label}</p>
-      <ResourceDisplay resources={resources} />
     </button>
   );
 }
