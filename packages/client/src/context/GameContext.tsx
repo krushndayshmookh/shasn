@@ -170,7 +170,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
     socket.on('game_started', ({ gameState }: { gameState: GameState }) => {
       dispatch({ type: 'GAME_STARTED', gameState });
-      dispatch({ type: 'ADD_NOTIFICATION', notification: { id: 'gs', text: 'Game started!', type: 'success' } });
+      addNotificationDirect('Game started!', 'success');
     });
 
     socket.on('game_state', ({ gameState }: { gameState: GameState }) => {
