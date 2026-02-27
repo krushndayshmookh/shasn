@@ -19,8 +19,24 @@ export function ZoneCard({ zone }: Props) {
 
   const tokens = gameState.voterTokens.filter(t => t.zoneId === zone.id);
   const tokenBySlot: Record<number, VoterToken> = {};
+  let unslottedTokens: VoterToken[] = [];
   for (const t of tokens) {
-    tokenBySlot[t.slotIndex] = t;
+    if (t.slotIndex != null) {
+      tokenBySlot[t.slotIndex] = t;
+    } else {
+      unslottedTokens.push(t);
+    }
+  }
+  // Backfill tokens without slotIndex into first available slots
+  if (unslottedTokens.length > 0) {
+    let nextSlot = 0;
+    for (const t of unslottedTokens) {
+      while (nextSlot < zone.voterSlots && tokenBySlot[nextSlot]) nextSlot++;
+      if (nextSlot < zone.voterSlots) {
+        tokenBySlot[nextSlot] = t;
+        nextSlot++;
+      }
+    }
   }
 
   const filledSlots = tokens.length;
