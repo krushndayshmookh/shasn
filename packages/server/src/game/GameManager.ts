@@ -45,6 +45,7 @@ export class GameManager {
       players: [lobbyPlayer],
       maxPlayers: GAME_CONFIG.MAX_PLAYERS,
       gameStarted: false,
+      aiMode: 'autoplay',
     };
 
     const room: Room = {

@@ -31,6 +31,7 @@ function applyAutoDrawCard(state: GameState): GameState {
 }
 
 async function runAITurns(io: Server, room: Room): Promise<void> {
+  const stepMode = room.lobby.aiMode === 'step';
   let safety = 0;
   while (room.gameState && !room.gameState.winner && safety < 80) {
     safety++;
@@ -43,6 +44,10 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
       const { state: advanced } = advanceTurn(gs);
       room.gameState = applyAutoDrawCard(advanced);
       broadcastGameState(io, room);
+      if (stepMode && !room.gameState.winner) {
+        const next = room.gameState.players[room.gameState.currentPlayerIndex];
+        if (next.isAI) { io.to(room.code).emit('ai_waiting', { playerName: next.name }); return; }
+      }
       if (!room.gameState.winner) {
         const next = room.gameState.players[room.gameState.currentPlayerIndex];
         if (!next.isAI) break;
@@ -67,6 +72,13 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
       if (error) break;
       room.gameState = newState.phase === 'draw_ideology' ? applyAutoDrawCard(newState) : newState;
       broadcastGameState(io, room);
+      if (stepMode) {
+        const np = room.gameState.phase === 'choose_starting_resources'
+          ? room.gameState.players[room.gameState.setupPlayerIndex]
+          : room.gameState.players[room.gameState.currentPlayerIndex];
+        if (np?.isAI) { io.to(room.code).emit('ai_waiting', { playerName: np.name }); return; }
+        break;
+      }
       continue;
     }
 
@@ -75,7 +87,7 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
     const ai = room.aiPlayers.get(currentPlayer.id);
     if (!ai) break;
 
-    await delay(GAME_CONFIG.AI_TURN_DELAY_MS);
+    await delay(stepMode ? 300 : GAME_CONFIG.AI_TURN_DELAY_MS);
 
     const aiAction = ai.decideAction(room.gameState);
 
@@ -122,6 +134,15 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
     broadcastGameState(io, room);
 
     if (room.gameState.winner) break;
+
+    // In step mode, pause after each AI action
+    if (stepMode) {
+      const np = room.gameState.players[room.gameState.currentPlayerIndex];
+      if (np.isAI || room.gameState.phase === 'between_turns') {
+        io.to(room.code).emit('ai_waiting', { playerName: np.name });
+      }
+      return;
+    }
 
     // Check if next player is also AI
     const nextPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
@@ -191,6 +212,20 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
       return;
     }
     io.to(updated.code).emit('lobby_updated', { lobbyState: updated.lobby });
+  });
+
+  socket.on('set_ai_mode', ({ mode }: { mode: 'autoplay' | 'step' }) => {
+    const room = gm.getRoom(socket.id);
+    if (!room) return;
+    if (socket.id !== room.hostId) return; // host only
+    room.lobby.aiMode = mode;
+    io.to(room.code).emit('lobby_updated', { lobbyState: room.lobby });
+  });
+
+  socket.on('next_ai_step', async () => {
+    const room = gm.getRoom(socket.id);
+    if (!room || !room.gameState || room.lobby.aiMode !== 'step') return;
+    await runAITurns(io, room);
   });
 
   socket.on('player_ready', ({ ready }: { ready: boolean }) => {

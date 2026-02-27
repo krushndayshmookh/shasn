@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useCallback, useRef, useEffect } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { GameState, LobbyState, ChatMessage, ResourceType, Resources, IdeologueType } from '@shasn/shared';
+import type { GameState, LobbyState, ChatMessage, ResourceType, Resources, IdeologueType, AIMode } from '@shasn/shared';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -19,6 +19,7 @@ interface GameContextState {
   isConnected: boolean;
   notifications: Notification[];
   betweenTurnsTimeout: number | null;
+  aiWaiting: string | null; // AI player name waiting for step
 }
 
 interface Notification {
@@ -43,6 +44,7 @@ type Action =
   | { type: 'ADD_NOTIFICATION'; notification: Notification }
   | { type: 'REMOVE_NOTIFICATION'; id: string }
   | { type: 'SET_BETWEEN_TURNS_TIMEOUT'; timeout: number | null }
+  | { type: 'SET_AI_WAITING'; playerName: string | null }
   | { type: 'RESET' };
 
 function reducer(state: GameContextState, action: Action): GameContextState {
@@ -60,7 +62,7 @@ function reducer(state: GameContextState, action: Action): GameContextState {
     case 'GAME_STARTED':
       return { ...state, gameState: action.gameState, view: 'game' };
     case 'GAME_STATE':
-      return { ...state, gameState: action.gameState };
+      return { ...state, gameState: action.gameState, aiWaiting: null };
     case 'SET_ERROR':
       return { ...state, error: action.error };
     case 'SET_ACTION_ERROR':
@@ -73,6 +75,8 @@ function reducer(state: GameContextState, action: Action): GameContextState {
       return { ...state, notifications: state.notifications.filter(n => n.id !== action.id) };
     case 'SET_BETWEEN_TURNS_TIMEOUT':
       return { ...state, betweenTurnsTimeout: action.timeout };
+    case 'SET_AI_WAITING':
+      return { ...state, aiWaiting: action.playerName };
     case 'RESET':
       return { ...initialState, socket: state.socket };
     default:
@@ -93,6 +97,7 @@ const initialState: GameContextState = {
   isConnected: false,
   notifications: [],
   betweenTurnsTimeout: null,
+  aiWaiting: null,
 };
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -127,6 +132,8 @@ interface GameContextValue extends GameContextState {
   sendChat: (text: string) => void;
   clearError: () => void;
   addNotification: (text: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+  setAiMode: (mode: AIMode) => void;
+  nextAiStep: () => void;
   myPlayer: ReturnType<typeof getMyPlayer>;
   isMyTurn: boolean;
   isMySetupTurn: boolean;
@@ -206,6 +213,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       addNotificationDirect(`${proposerName} proposed a coalition!`, 'info');
     });
 
+    socket.on('ai_waiting', ({ playerName }: { playerName: string }) => {
+      dispatch({ type: 'SET_AI_WAITING', playerName });
+    });
+
     return () => { socket.disconnect(); };
   }, []);
 
@@ -260,6 +271,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     sendChat: (text) => emit('chat_message', { text }),
     clearError: () => dispatch({ type: 'SET_ERROR', error: null }),
     addNotification,
+    setAiMode: (mode: AIMode) => emit('set_ai_mode', { mode }),
+    nextAiStep: () => emit('next_ai_step'),
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

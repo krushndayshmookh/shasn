@@ -17,7 +17,7 @@ const PHASE_LABELS: Record<string, string> = {
 const PHASE_STEPS = ['draw_ideology', 'resolve_ideology', 'resource_discard', 'action_phase'];
 
 export function PhaseBar() {
-  const { gameState, isMyTurn, playerId } = useGame();
+  const { gameState, isMyTurn, playerId, lobby, aiWaiting, setAiMode, nextAiStep } = useGame();
   if (!gameState) return null;
 
   const current = gameState.players[gameState.currentPlayerIndex];
@@ -121,6 +121,36 @@ export function PhaseBar() {
           ))}
         </div>
       )}
+      {/* AI mode controls */}
+      {lobby && gameState.players.some(p => p.isAI) && (
+        <div style={styles.aiControls}>
+          <button
+            className={`btn btn-sm ${lobby.aiMode === 'autoplay' ? 'btn-gold' : 'btn-ghost'}`}
+            onClick={() => setAiMode('autoplay')}
+            style={{ fontSize: 10, padding: '2px 8px' }}
+            title="AI plays automatically"
+          >
+            ▶ Auto
+          </button>
+          <button
+            className={`btn btn-sm ${lobby.aiMode === 'step' ? 'btn-gold' : 'btn-ghost'}`}
+            onClick={() => setAiMode('step')}
+            style={{ fontSize: 10, padding: '2px 8px' }}
+            title="Step through AI actions one at a time"
+          >
+            ⏭ Step
+          </button>
+          {lobby.aiMode === 'step' && aiWaiting && (
+            <button
+              className="btn btn-sm btn-gold"
+              onClick={nextAiStep}
+              style={{ fontSize: 10, padding: '2px 10px', animation: 'glow 1.5s ease-in-out infinite' }}
+            >
+              Next → {aiWaiting}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -166,5 +196,11 @@ const styles: Record<string, React.CSSProperties> = {
   ideologues: {
     display: 'flex',
     gap: 12,
+  },
+  aiControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
   },
 };

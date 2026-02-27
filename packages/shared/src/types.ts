@@ -235,12 +235,15 @@ export interface LobbyPlayer {
   aiDifficulty?: AIDifficulty;
 }
 
+export type AIMode = 'autoplay' | 'step';
+
 export interface LobbyState {
   roomCode: string;
   hostId: string;
   players: LobbyPlayer[];
   maxPlayers: number;
   gameStarted: boolean;
+  aiMode: AIMode;
 }
 
 // ─── Socket Events ───────────────────────────────────────────────────────────
@@ -252,6 +255,8 @@ export interface ClientEvents {
   player_ready: (data: { ready: boolean }) => void;
   start_game: () => void;
   add_ai: (data: { difficulty: AIDifficulty }) => void;
+  set_ai_mode: (data: { mode: AIMode }) => void;
+  next_ai_step: () => void;
   choose_starting_resource: (data: { resource: ResourceType }) => void;
   choose_ideology: (data: { choice: 'A' | 'B' }) => void;
   discard_resources: (data: { toDiscard: Partial<Resources> }) => void;
@@ -289,6 +294,7 @@ export interface ServerEvents {
   trade_proposed: (data: { trade: PendingTrade; proposerName: string }) => void;
   coalition_proposed: (data: { coalition: Coalition; proposerName: string }) => void;
   between_turns_start: (data: { timeoutMs: number; previousPlayerName: string }) => void;
+  ai_waiting: (data: { playerName: string }) => void;
 }
 
 // ─── Action Types ────────────────────────────────────────────────────────────
