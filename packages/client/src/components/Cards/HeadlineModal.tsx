@@ -1,18 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useGame } from '../../context/GameContext';
 
 export function HeadlineModal() {
   const { gameState } = useGame();
-  const [visible, setVisible] = useState(true);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setVisible(false), 5000);
-    return () => clearTimeout(timer);
-  }, [gameState?.currentHeadlineCard?.id]);
+  if (!gameState?.pendingHeadlines || gameState.pendingHeadlines.length === 0) return null;
 
-  if (!gameState?.currentHeadlineCard || !visible) return null;
-
-  const card = gameState.currentHeadlineCard;
+  const card = gameState.pendingHeadlines[0];
 
   return (
     <div
@@ -53,16 +47,6 @@ export function HeadlineModal() {
         }}>
           {card.effectDescription}
         </div>
-        <button
-          onClick={() => setVisible(false)}
-          style={{
-            position: 'absolute', top: 10, right: 12,
-            background: 'none', border: 'none',
-            color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16,
-          }}
-        >
-          ✕
-        </button>
       </div>
     </div>
   );

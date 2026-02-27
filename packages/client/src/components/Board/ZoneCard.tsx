@@ -19,24 +19,25 @@ export function ZoneCard({ zone }: Props) {
 
   // Tokens in this zone
   const tokens = gameState.voterTokens.filter(t => t.zoneId === zone.id);
-  const playerTokenMap: Record<string, { count: number; color: string; name: string; isMajority: boolean }> = {};
+  const playerTokenMap: Record<string, { count: number; color: string; name: string; isMajority: boolean; volatileCount: number }> = {};
 
   for (const token of tokens) {
     const player = gameState.players.find(p => p.id === token.playerId);
     if (!player) continue;
     if (!playerTokenMap[token.playerId]) {
-      playerTokenMap[token.playerId] = { count: 0, color: player.color, name: player.name, isMajority: false };
+      playerTokenMap[token.playerId] = { count: 0, color: player.color, name: player.name, isMajority: false, volatileCount: 0 };
     }
     playerTokenMap[token.playerId].count++;
     if (token.isMajority) playerTokenMap[token.playerId].isMajority = true;
+    if (token.isVolatile) playerTokenMap[token.playerId].volatileCount++;
   }
 
   const filledSlots = tokens.length;
   const emptySlots = zone.voterSlots - filledSlots;
 
-  // Can place voter here?
+  // Can place voter here during action phase
   const canPlace = isMyTurn &&
-    gameState.phase === 'place_voters' &&
+    gameState.phase === 'action_phase' &&
     !majorityHolder &&
     !isFrozen &&
     myPlayer &&
@@ -45,6 +46,9 @@ export function ZoneCard({ zone }: Props) {
   const firstPendingCard = myPlayer?.pendingVoterCards[0];
   const spaceAvailable = emptySlots >= (firstPendingCard?.pegs ?? 0);
   const isClickable = canPlace && spaceAvailable;
+
+  // Check for coalition in this zone
+  const coalition = gameState.coalitions?.find(c => c.zoneId === zone.id && c.status === 'active');
 
   const handleClick = () => {
     if (!isClickable || !firstPendingCard) return;
@@ -60,6 +64,8 @@ export function ZoneCard({ zone }: Props) {
         ...styles.card,
         borderColor: majorityPlayer
           ? majorityPlayer.color
+          : coalition
+          ? 'var(--gold)'
           : isClickable && isHovered
           ? 'var(--gold)'
           : isFrozen
@@ -79,7 +85,6 @@ export function ZoneCard({ zone }: Props) {
           : isClickable && isHovered
           ? 'var(--shadow-glow)'
           : 'var(--shadow-card)',
-        animation: majorityPlayer ? 'majorityFlash 0.5s ease' : undefined,
       }}
     >
       {/* Zone name and flags */}
@@ -91,6 +96,7 @@ export function ZoneCard({ zone }: Props) {
             <span title="Majority threshold">⚖ {zone.majorityThreshold}</span>
             {zone.isVolatile && <span className="badge badge-gold" title="Volatile — triggers Headlines">⚡</span>}
             {isFrozen && <span className="badge badge-blue">❄ Frozen</span>}
+            {coalition && <span className="badge badge-gold" title="Coalition zone">🤝</span>}
           </div>
         </div>
         {majorityPlayer && (
@@ -123,7 +129,6 @@ export function ZoneCard({ zone }: Props) {
             ))}
           </div>
         ))}
-        {/* Empty slots */}
         {Array.from({ length: Math.min(emptySlots, 8) }).map((_, i) => (
           <div key={`empty_${i}`} style={styles.tokenEmpty} />
         ))}
@@ -154,11 +159,8 @@ export function ZoneCard({ zone }: Props) {
           Click to place {firstPendingCard.pegs} voter{firstPendingCard.pegs > 1 ? 's' : ''}
         </div>
       )}
-
       {canPlace && !spaceAvailable && isHovered && (
-        <div style={{ ...styles.placeHint, color: 'var(--red-light)' }}>
-          Not enough space
-        </div>
+        <div style={{ ...styles.placeHint, color: 'var(--red-light)' }}>Not enough space</div>
       )}
     </div>
   );
@@ -178,80 +180,15 @@ const styles: Record<string, React.CSSProperties> = {
     height: '100%',
     minHeight: 120,
   },
-  header: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  zoneName: {
-    fontFamily: 'var(--font-display)',
-    fontSize: 14,
-    letterSpacing: '0.05em',
-    color: 'var(--text-primary)',
-    lineHeight: 1.2,
-  },
-  zoneDetails: {
-    display: 'flex',
-    gap: 8,
-    flexWrap: 'wrap',
-    marginTop: 2,
-    fontSize: 10,
-    color: 'var(--text-muted)',
-    alignItems: 'center',
-  },
-  majorityBadge: {
-    fontSize: 10,
-    fontWeight: 700,
-    padding: '2px 6px',
-    borderRadius: 4,
-    border: '1px solid',
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-  },
-  tokens: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 4,
-    flex: 1,
-    alignContent: 'flex-start',
-  },
-  tokenGroup: {
-    display: 'flex',
-    gap: 2,
-  },
-  token: {
-    width: 16,
-    height: 16,
-    borderRadius: '50%',
-    transition: 'all 0.2s',
-  },
-  tokenEmpty: {
-    width: 16,
-    height: 16,
-    borderRadius: '50%',
-    border: '1px dashed var(--border)',
-    background: 'transparent',
-  },
-  progressContainer: {
-    height: 4,
-    background: 'var(--bg-tertiary)',
-    borderRadius: 2,
-    display: 'flex',
-    overflow: 'hidden',
-  },
-  progressSegment: {
-    height: '100%',
-    transition: 'width 0.3s ease',
-  },
-  placeHint: {
-    position: 'absolute',
-    bottom: 6,
-    left: 0,
-    right: 0,
-    textAlign: 'center',
-    fontSize: 10,
-    color: 'var(--gold)',
-    fontWeight: 700,
-    letterSpacing: '0.05em',
-  },
+  header: { display: 'flex', alignItems: 'flex-start', gap: 8 },
+  zoneName: { fontFamily: 'var(--font-display)', fontSize: 14, letterSpacing: '0.05em', color: 'var(--text-primary)', lineHeight: 1.2 },
+  zoneDetails: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2, fontSize: 10, color: 'var(--text-muted)', alignItems: 'center' },
+  majorityBadge: { fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, border: '1px solid', whiteSpace: 'nowrap', flexShrink: 0 },
+  tokens: { display: 'flex', flexWrap: 'wrap', gap: 4, flex: 1, alignContent: 'flex-start' },
+  tokenGroup: { display: 'flex', gap: 2 },
+  token: { width: 16, height: 16, borderRadius: '50%', transition: 'all 0.2s' },
+  tokenEmpty: { width: 16, height: 16, borderRadius: '50%', border: '1px dashed var(--border)', background: 'transparent' },
+  progressContainer: { height: 4, background: 'var(--bg-tertiary)', borderRadius: 2, display: 'flex', overflow: 'hidden' },
+  progressSegment: { height: '100%', transition: 'width 0.3s ease' },
+  placeHint: { position: 'absolute', bottom: 6, left: 0, right: 0, textAlign: 'center', fontSize: 10, color: 'var(--gold)', fontWeight: 700, letterSpacing: '0.05em' },
 };

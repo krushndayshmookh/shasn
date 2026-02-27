@@ -1,18 +1,20 @@
 import React from 'react';
 import { useGame } from '../../context/GameContext';
-import { IDEOLOGUE_ICONS } from '@shasn/shared';
+import { IDEOLOGUE_ICONS, RESOURCE_ICONS, GAME_CONFIG } from '@shasn/shared';
+import { totalResources } from '@shasn/shared';
 
 const PHASE_LABELS: Record<string, string> = {
+  lobby: 'Lobby',
+  choose_starting_resources: 'Pick Starting Resources',
   draw_ideology: 'Drawing Ideology Card',
   resolve_ideology: 'Choose Your Stance',
-  buy_phase: 'Buy Cards',
-  place_voters: 'Place Voters',
-  gerrymandering: 'Gerrymandering',
-  headline: 'Headline Event',
+  resource_discard: 'Discard Excess Resources',
+  action_phase: 'Action Phase',
+  between_turns: 'Between Turns',
   game_over: 'Game Over',
 };
 
-const PHASE_STEPS = ['draw_ideology', 'resolve_ideology', 'buy_phase', 'place_voters'];
+const PHASE_STEPS = ['draw_ideology', 'resolve_ideology', 'resource_discard', 'action_phase'];
 
 export function PhaseBar() {
   const { gameState, isMyTurn, playerId } = useGame();
@@ -21,6 +23,9 @@ export function PhaseBar() {
   const current = gameState.players[gameState.currentPlayerIndex];
   const me = gameState.players.find(p => p.id === playerId);
 
+  const isSetup = gameState.phase === 'choose_starting_resources';
+  const setupPlayer = isSetup ? gameState.players[gameState.setupPlayerIndex] : null;
+
   return (
     <div style={styles.bar}>
       {/* Turn info */}
@@ -28,46 +33,82 @@ export function PhaseBar() {
         <div
           style={{
             width: 10, height: 10, borderRadius: '50%',
-            background: current.color,
-            boxShadow: `0 0 6px ${current.color}`,
+            background: isSetup ? (setupPlayer?.color ?? '#aaa') : current.color,
+            boxShadow: `0 0 6px ${isSetup ? (setupPlayer?.color ?? '#aaa') : current.color}`,
             flexShrink: 0,
           }}
         />
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, letterSpacing: '0.05em', color: 'var(--text-primary)' }}>
-          {isMyTurn ? 'Your Turn' : `${current.name}'s Turn`}
+          {isSetup
+            ? (setupPlayer?.id === playerId ? 'Pick Your Resources' : `${setupPlayer?.name} picking...`)
+            : (isMyTurn ? 'Your Turn' : `${current.name}'s Turn`)}
         </span>
-        {current.isAI && <span className="badge badge-grey">🤖 AI</span>}
+        {!isSetup && current.isAI && <span className="badge badge-grey">🤖 AI</span>}
         <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 4 }}>
-          Turn {gameState.turnNumber}
+          {isSetup ? 'Setup' : `Turn ${gameState.turnNumber}`}
         </span>
+        {gameState.isFinalRound && (
+          <span className="badge badge-red" style={{ marginLeft: 4 }}>FINAL ROUND</span>
+        )}
       </div>
 
       {/* Phase indicator */}
-      <div style={styles.phaseSteps}>
-        {PHASE_STEPS.map((phase) => {
-          const isActive = gameState.phase === phase;
-          const stepIdx = PHASE_STEPS.indexOf(phase);
-          const currentIdx = PHASE_STEPS.indexOf(gameState.phase);
-          const isPast = currentIdx > stepIdx;
-          return (
-            <div key={phase} style={styles.phaseStep}>
-              <div style={{
-                ...styles.stepDot,
-                background: isActive ? 'var(--gold)' : isPast ? 'var(--border-bright)' : 'var(--bg-tertiary)',
-                border: `2px solid ${isActive ? 'var(--gold)' : 'var(--border)'}`,
-              }} />
-              <span style={{
-                fontSize: 10,
-                color: isActive ? 'var(--gold)' : 'var(--text-muted)',
-                fontWeight: isActive ? 700 : 400,
-                whiteSpace: 'nowrap',
-              }}>
-                {PHASE_LABELS[phase]}
-              </span>
+      {!isSetup && (
+        <div style={styles.phaseSteps}>
+          {PHASE_STEPS.map((phase) => {
+            const isActive = gameState.phase === phase ||
+              (phase === 'resource_discard' && gameState.phase === 'resource_discard');
+            const stepIdx = PHASE_STEPS.indexOf(phase);
+            const currentIdx = PHASE_STEPS.indexOf(gameState.phase);
+            const isPast = currentIdx > stepIdx;
+            return (
+              <div key={phase} style={styles.phaseStep}>
+                <div style={{
+                  ...styles.stepDot,
+                  background: isActive ? 'var(--gold)' : isPast ? 'var(--border-bright)' : 'var(--bg-tertiary)',
+                  border: `2px solid ${isActive ? 'var(--gold)' : 'var(--border)'}`,
+                }} />
+                <span style={{
+                  fontSize: 10,
+                  color: isActive ? 'var(--gold)' : 'var(--text-muted)',
+                  fontWeight: isActive ? 700 : 400,
+                  whiteSpace: 'nowrap',
+                }}>
+                  {PHASE_LABELS[phase]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Between turns indicator */}
+      {gameState.phase === 'between_turns' && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+          <span style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 700 }}>
+            ⏳ Between Turns — Play conspiracy cards or pass
+          </span>
+        </div>
+      )}
+
+      {/* My resources mini */}
+      {me && (
+        <div style={styles.resources}>
+          {Object.entries(me.resources).map(([k, v]) => (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 11 }} title={k}>
+              <span>{RESOURCE_ICONS[k]}</span>
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{v}</span>
             </div>
-          );
-        })}
-      </div>
+          ))}
+          <span style={{
+            fontSize: 10,
+            color: totalResources(me.resources) >= GAME_CONFIG.RESOURCE_CAP ? 'var(--red-light)' : 'var(--text-muted)',
+            fontWeight: 600,
+          }}>
+            ({totalResources(me.resources)}/{GAME_CONFIG.RESOURCE_CAP})
+          </span>
+        </div>
+      )}
 
       {/* My ideologues mini */}
       {me && (
@@ -117,6 +158,10 @@ const styles: Record<string, React.CSSProperties> = {
     height: 8,
     borderRadius: '50%',
     flexShrink: 0,
+  },
+  resources: {
+    display: 'flex',
+    gap: 8,
   },
   ideologues: {
     display: 'flex',

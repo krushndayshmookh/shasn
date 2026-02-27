@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useCallback, useRef, useEffect } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { GameState, LobbyState, ChatMessage } from '@shasn/shared';
+import type { GameState, LobbyState, ChatMessage, ResourceType, Resources, IdeologueType } from '@shasn/shared';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +18,7 @@ interface GameContextState {
   chatMessages: ChatMessage[];
   isConnected: boolean;
   notifications: Notification[];
+  betweenTurnsTimeout: number | null;
 }
 
 interface Notification {
@@ -41,6 +42,7 @@ type Action =
   | { type: 'CHAT_MESSAGE'; msg: ChatMessage }
   | { type: 'ADD_NOTIFICATION'; notification: Notification }
   | { type: 'REMOVE_NOTIFICATION'; id: string }
+  | { type: 'SET_BETWEEN_TURNS_TIMEOUT'; timeout: number | null }
   | { type: 'RESET' };
 
 function reducer(state: GameContextState, action: Action): GameContextState {
@@ -69,6 +71,8 @@ function reducer(state: GameContextState, action: Action): GameContextState {
       return { ...state, notifications: [...state.notifications, action.notification] };
     case 'REMOVE_NOTIFICATION':
       return { ...state, notifications: state.notifications.filter(n => n.id !== action.id) };
+    case 'SET_BETWEEN_TURNS_TIMEOUT':
+      return { ...state, betweenTurnsTimeout: action.timeout };
     case 'RESET':
       return { ...initialState, socket: state.socket };
     default:
@@ -88,6 +92,7 @@ const initialState: GameContextState = {
   chatMessages: [],
   isConnected: false,
   notifications: [],
+  betweenTurnsTimeout: null,
 };
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -98,19 +103,33 @@ interface GameContextValue extends GameContextState {
   setReady: (ready: boolean) => void;
   startGame: () => void;
   addAI: (difficulty: 'easy' | 'medium' | 'hard') => void;
+  chooseStartingResource: (resource: ResourceType) => void;
   chooseIdeology: (choice: 'A' | 'B') => void;
+  discardResources: (toDiscard: Partial<Resources>) => void;
   buyVoterCard: (cardId: string) => void;
-  buyConspiracyCard: (cardId: string) => void;
-  endBuyPhase: () => void;
+  buyConspiracyCard: (cardId: string, payment: Partial<Resources>) => void;
   placeVoter: (zoneId: string, voterCardId: string) => void;
-  endPlacePhase: () => void;
   playConspiracy: (cardId: string, targetPlayerId?: string, targetZoneId?: string) => void;
   gerrymander: (tokenId: string, toZoneId: string) => void;
+  useIdeologuePower: (ideologue: IdeologueType, level: number, opts?: {
+    targetPlayerId?: string; targetZoneId?: string; targetTokenId?: string;
+    resourcesSpent?: Partial<Resources>; resourcesGained?: Partial<Resources>;
+  }) => void;
+  proposeCoalition: (zoneId: string, targetPlayerId: string, split: [number, number]) => void;
+  acceptCoalition: (coalitionId: string) => void;
+  declineCoalition: (coalitionId: string) => void;
+  withdrawCoalition: (coalitionId: string) => void;
+  proposeTrade: (targetPlayerId: string, offer: Partial<Resources>, request: Partial<Resources>) => void;
+  acceptTrade: (tradeId: string) => void;
+  declineTrade: (tradeId: string) => void;
+  endTurn: () => void;
+  passBetweenTurns: () => void;
   sendChat: (text: string) => void;
   clearError: () => void;
   addNotification: (text: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   myPlayer: ReturnType<typeof getMyPlayer>;
   isMyTurn: boolean;
+  isMySetupTurn: boolean;
 }
 
 function getMyPlayer(state: GameContextState) {
@@ -129,7 +148,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const socketRef = useRef<Socket | null>(null);
   const notifCounter = useRef(0);
 
-  // Initialise socket on mount
   useEffect(() => {
     const socket = io(SERVER_URL, { autoConnect: true });
     socketRef.current = socket;
@@ -138,32 +156,32 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     socket.on('connect', () => dispatch({ type: 'SET_CONNECTED', connected: true }));
     socket.on('disconnect', () => dispatch({ type: 'SET_CONNECTED', connected: false }));
 
-    socket.on('room_created', ({ roomCode, playerId, lobbyState }) => {
+    socket.on('room_created', ({ roomCode, playerId, lobbyState }: { roomCode: string; playerId: string; lobbyState: LobbyState }) => {
       dispatch({ type: 'ROOM_CREATED', roomCode, playerId, lobby: lobbyState });
     });
 
-    socket.on('room_joined', ({ playerId, lobbyState }) => {
+    socket.on('room_joined', ({ playerId, lobbyState }: { playerId: string; lobbyState: LobbyState }) => {
       dispatch({ type: 'ROOM_JOINED', playerId, lobby: lobbyState });
     });
 
-    socket.on('lobby_updated', ({ lobbyState }) => {
+    socket.on('lobby_updated', ({ lobbyState }: { lobbyState: LobbyState }) => {
       dispatch({ type: 'LOBBY_UPDATED', lobby: lobbyState });
     });
 
-    socket.on('game_started', ({ gameState }) => {
+    socket.on('game_started', ({ gameState }: { gameState: GameState }) => {
       dispatch({ type: 'GAME_STARTED', gameState });
       dispatch({ type: 'ADD_NOTIFICATION', notification: { id: 'gs', text: 'Game started!', type: 'success' } });
     });
 
-    socket.on('game_state', ({ gameState }) => {
+    socket.on('game_state', ({ gameState }: { gameState: GameState }) => {
       dispatch({ type: 'GAME_STATE', gameState });
     });
 
-    socket.on('error', ({ message }) => {
+    socket.on('error', ({ message }: { message: string }) => {
       dispatch({ type: 'SET_ERROR', error: message });
     });
 
-    socket.on('action_error', ({ message }) => {
+    socket.on('action_error', ({ message }: { message: string }) => {
       dispatch({ type: 'SET_ACTION_ERROR', error: message });
       setTimeout(() => dispatch({ type: 'SET_ACTION_ERROR', error: null }), 4000);
     });
@@ -172,45 +190,73 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: 'CHAT_MESSAGE', msg });
     });
 
-    socket.on('player_disconnected', ({ playerName }) => {
-      addNotification(`${playerName} disconnected.`, 'warning');
+    socket.on('player_disconnected', ({ playerName }: { playerName: string }) => {
+      addNotificationDirect(`${playerName} disconnected.`, 'warning');
     });
 
-    return () => {
-      socket.disconnect();
-    };
+    socket.on('between_turns_start', ({ timeoutMs }: { timeoutMs: number }) => {
+      dispatch({ type: 'SET_BETWEEN_TURNS_TIMEOUT', timeout: timeoutMs });
+    });
+
+    socket.on('trade_proposed', ({ proposerName }: { proposerName: string }) => {
+      addNotificationDirect(`${proposerName} proposed a trade!`, 'info');
+    });
+
+    socket.on('coalition_proposed', ({ proposerName }: { proposerName: string }) => {
+      addNotificationDirect(`${proposerName} proposed a coalition!`, 'info');
+    });
+
+    return () => { socket.disconnect(); };
   }, []);
 
   const emit = useCallback((event: string, data?: unknown) => {
     socketRef.current?.emit(event, data);
   }, []);
 
-  const addNotification = useCallback((text: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
+  const addNotificationDirect = (text: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
     const id = `notif_${++notifCounter.current}`;
     dispatch({ type: 'ADD_NOTIFICATION', notification: { id, text, type } });
     setTimeout(() => dispatch({ type: 'REMOVE_NOTIFICATION', id }), 4000);
-  }, []);
+  };
+
+  const addNotification = useCallback(addNotificationDirect, []);
 
   const value: GameContextValue = {
     ...state,
     myPlayer: getMyPlayer(state),
     isMyTurn: !!state.gameState && !!state.playerId &&
       state.gameState.players[state.gameState.currentPlayerIndex]?.id === state.playerId,
+    isMySetupTurn: !!state.gameState && !!state.playerId &&
+      state.gameState.phase === 'choose_starting_resources' &&
+      state.gameState.players[state.gameState.setupPlayerIndex]?.id === state.playerId,
 
     createRoom: (playerName) => emit('create_room', { playerName }),
     joinRoom: (roomCode, playerName) => emit('join_room', { roomCode, playerName }),
     setReady: (ready) => emit('player_ready', { ready }),
     startGame: () => emit('start_game'),
     addAI: (difficulty) => emit('add_ai', { difficulty }),
+    chooseStartingResource: (resource) => emit('choose_starting_resource', { resource }),
     chooseIdeology: (choice) => emit('choose_ideology', { choice }),
+    discardResources: (toDiscard) => emit('discard_resources', { toDiscard }),
     buyVoterCard: (cardId) => emit('buy_voter_card', { cardId }),
-    buyConspiracyCard: (cardId) => emit('buy_conspiracy_card', { cardId }),
-    endBuyPhase: () => emit('end_buy_phase'),
+    buyConspiracyCard: (cardId, payment) => emit('buy_conspiracy_card', { cardId, payment }),
     placeVoter: (zoneId, voterCardId) => emit('place_voter', { zoneId, voterCardId }),
-    endPlacePhase: () => emit('end_place_phase'),
     playConspiracy: (cardId, targetPlayerId, targetZoneId) =>
       emit('play_conspiracy', { cardId, targetPlayerId, targetZoneId }),
     gerrymander: (tokenId, toZoneId) => emit('gerrymander', { tokenId, toZoneId }),
+    useIdeologuePower: (ideologue, level, opts) =>
+      emit('use_ideologue_power', { ideologue, level, ...opts }),
+    proposeCoalition: (zoneId, targetPlayerId, split) =>
+      emit('propose_coalition', { zoneId, targetPlayerId, split }),
+    acceptCoalition: (coalitionId) => emit('accept_coalition', { coalitionId }),
+    declineCoalition: (coalitionId) => emit('decline_coalition', { coalitionId }),
+    withdrawCoalition: (coalitionId) => emit('withdraw_coalition', { coalitionId }),
+    proposeTrade: (targetPlayerId, offer, request) =>
+      emit('propose_trade', { targetPlayerId, offer, request }),
+    acceptTrade: (tradeId) => emit('accept_trade', { tradeId }),
+    declineTrade: (tradeId) => emit('decline_trade', { tradeId }),
+    endTurn: () => emit('end_turn'),
+    passBetweenTurns: () => emit('pass_between_turns'),
     sendChat: (text) => emit('chat_message', { text }),
     clearError: () => dispatch({ type: 'SET_ERROR', error: null }),
     addNotification,

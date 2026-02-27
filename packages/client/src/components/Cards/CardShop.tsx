@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useGame } from '../../context/GameContext';
-import { VOTER_CARDS, RESOURCE_ICONS, canAfford } from '@shasn/shared';
-import type { ConspiracyCard } from '@shasn/shared';
+import { RESOURCE_ICONS, RESOURCE_LABELS, totalResources } from '@shasn/shared';
+import type { ConspiracyCard, VoterCard, Resources, ResourceType } from '@shasn/shared';
 
-function ResourceCost({ cost }: { cost: Record<string, number | undefined> }) {
+function ResourceCost({ cost }: { cost: Partial<Resources> }) {
   const entries = Object.entries(cost).filter(([, v]) => v && v > 0);
   return (
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -16,29 +16,84 @@ function ResourceCost({ cost }: { cost: Record<string, number | undefined> }) {
   );
 }
 
+function ConspiracyPaymentModal({
+  card, resources, onBuy, onClose,
+}: {
+  card: ConspiracyCard; resources: Resources; onBuy: (payment: Partial<Resources>) => void; onClose: () => void;
+}) {
+  const [payment, setPayment] = useState<Partial<Resources>>({});
+  const total = Object.values(payment).reduce((s, v) => s + (v || 0), 0);
+  const remaining = card.cost - total;
+
+  const adjustPayment = (key: ResourceType, delta: number) => {
+    const current = payment[key] || 0;
+    const next = Math.max(0, Math.min(resources[key], current + delta));
+    setPayment(prev => ({ ...prev, [key]: next }));
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 400 }}>
+        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--gold)', marginBottom: 4 }}>
+          Buy: {card.name}
+        </h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 16 }}>
+          Cost: {card.cost} resources (any combination). Remaining: {remaining}
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+          {(Object.keys(resources) as ResourceType[]).map(key => (
+            <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 24, textAlign: 'center' }}>{RESOURCE_ICONS[key]}</span>
+              <span style={{ flex: 1, fontSize: 12, color: 'var(--text-secondary)' }}>{RESOURCE_LABELS[key]} ({resources[key]})</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => adjustPayment(key, -1)} disabled={(payment[key] || 0) <= 0}>−</button>
+              <span style={{ width: 24, textAlign: 'center', fontWeight: 700, fontSize: 14 }}>{payment[key] || 0}</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => adjustPayment(key, 1)} disabled={(payment[key] || 0) >= resources[key] || remaining <= 0}>+</button>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-gold" onClick={() => onBuy(payment)} disabled={remaining !== 0} style={{ flex: 1 }}>
+            {remaining === 0 ? 'Buy' : `Need ${remaining} more`}
+          </button>
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CardShop() {
-  const { gameState, buyVoterCard, buyConspiracyCard, endBuyPhase, myPlayer } = useGame();
+  const { gameState, buyVoterCard, buyConspiracyCard, myPlayer } = useGame();
   const [activeTab, setActiveTab] = useState<'voter' | 'conspiracy'>('voter');
+  const [payingFor, setPayingFor] = useState<ConspiracyCard | null>(null);
 
   if (!gameState || !myPlayer) return null;
 
   const resources = myPlayer.resources;
+  const hqCards = gameState.hqMat || [];
   const pendingCount = myPlayer.pendingVoterCards.length;
 
   return (
     <div style={styles.container}>
+      {payingFor && (
+        <ConspiracyPaymentModal
+          card={payingFor}
+          resources={resources}
+          onBuy={(payment) => {
+            buyConspiracyCard(payingFor.id, payment);
+            setPayingFor(null);
+          }}
+          onClose={() => setPayingFor(null)}
+        />
+      )}
+
       <div style={styles.header}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <h3 style={styles.title}>CARD SHOP</h3>
+          <h3 style={styles.title}>HQ MAT</h3>
           {pendingCount > 0 && (
-            <span className="badge badge-gold">
-              {pendingCount} to place
-            </span>
+            <span className="badge badge-gold">{pendingCount} to place</span>
           )}
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={endBuyPhase}>
-          Done Buying →
-        </button>
       </div>
 
       {/* Tabs */}
@@ -47,29 +102,32 @@ export function CardShop() {
           className={`btn btn-sm ${activeTab === 'voter' ? 'btn-gold' : 'btn-ghost'}`}
           onClick={() => setActiveTab('voter')}
         >
-          Voter Cards
+          Vote Bank ({hqCards.length})
         </button>
         <button
           className={`btn btn-sm ${activeTab === 'conspiracy' ? 'btn-gold' : 'btn-ghost'}`}
           onClick={() => setActiveTab('conspiracy')}
         >
-          Conspiracy Cards ({gameState.availableConspiracyCards.length})
+          Conspiracy ({gameState.availableConspiracyCards.length})
         </button>
       </div>
 
-      {/* Voter cards */}
+      {/* Vote Bank Cards (HQ Mat) */}
       {activeTab === 'voter' && (
         <div style={styles.cardGrid}>
-          {VOTER_CARDS.map(card => {
-            const affordable = canAfford(resources, card.cost);
+          {hqCards.length === 0 && (
+            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>Vote bank deck exhausted.</div>
+          )}
+          {hqCards.map((card: VoterCard) => {
+            const canAffordCard = canAffordVoterCard(resources, card);
             return (
               <div
                 key={card.id}
                 className="card"
                 style={{
                   ...styles.shopCard,
-                  opacity: affordable ? 1 : 0.5,
-                  borderColor: affordable ? 'var(--border-bright)' : 'var(--border)',
+                  opacity: canAffordCard ? 1 : 0.5,
+                  borderColor: canAffordCard ? 'var(--border-bright)' : 'var(--border)',
                 }}
               >
                 <div style={styles.pegIndicator}>
@@ -81,19 +139,26 @@ export function CardShop() {
                   </span>
                 </div>
                 <div style={styles.cardName}>{card.name}</div>
-                <div style={styles.cardDesc}>{card.description}</div>
                 <ResourceCost cost={card.cost} />
+                {card.markedResource && (
+                  <div style={{ fontSize: 10, color: 'var(--gold-dim)', marginTop: 2 }}>
+                    Marked: {RESOURCE_ICONS[card.markedResource]} {RESOURCE_LABELS[card.markedResource]}
+                  </div>
+                )}
                 <button
                   className="btn btn-gold btn-sm"
                   onClick={() => buyVoterCard(card.id)}
-                  disabled={!affordable}
-                  style={{ marginTop: 8, width: '100%' }}
+                  disabled={!canAffordCard}
+                  style={{ marginTop: 6, width: '100%' }}
                 >
-                  {affordable ? 'Buy' : 'Can\'t Afford'}
+                  {canAffordCard ? 'Buy' : "Can't Afford"}
                 </button>
               </div>
             );
           })}
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: 4 }}>
+            Deck: {gameState.voteBankDeck?.length ?? 0} cards remaining
+          </div>
         </div>
       )}
 
@@ -101,60 +166,53 @@ export function CardShop() {
       {activeTab === 'conspiracy' && (
         <div style={styles.cardGrid}>
           {gameState.availableConspiracyCards.length === 0 && (
-            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              No conspiracy cards available.
-            </div>
+            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No conspiracy cards available.</div>
           )}
-          {gameState.availableConspiracyCards.map(card => (
-            <ConspiracyShopCard
-              key={card.id}
-              card={card}
-              resources={resources}
-              onBuy={() => buyConspiracyCard(card.id)}
-            />
-          ))}
+          {gameState.availableConspiracyCards.map(card => {
+            const canAffordIt = totalResources(resources) >= card.cost;
+            return (
+              <div
+                key={card.id}
+                className="card"
+                style={{
+                  ...styles.shopCard,
+                  opacity: canAffordIt ? 1 : 0.5,
+                  borderColor: card.isInterrupt ? 'rgba(192,57,43,0.5)' : canAffordIt ? 'var(--border-bright)' : 'var(--border)',
+                }}
+              >
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
+                  {card.isInterrupt && <span className="badge badge-red">INTERRUPT</span>}
+                  <span style={styles.cardName}>{card.name}</span>
+                </div>
+                <div style={styles.cardDesc}>{card.description}</div>
+                <div style={{ fontStyle: 'italic', fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
+                  "{card.flavourText}"
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Cost: {card.cost} any resources
+                </div>
+                <button
+                  className="btn btn-gold btn-sm"
+                  onClick={() => setPayingFor(card)}
+                  disabled={!canAffordIt}
+                  style={{ marginTop: 6, width: '100%' }}
+                >
+                  {canAffordIt ? 'Buy' : "Can't Afford"}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-function ConspiracyShopCard({
-  card, resources, onBuy,
-}: {
-  card: ConspiracyCard;
-  resources: { campaignFunds: number; mediaAttention: number; publicTrust: number; streetClout: number };
-  onBuy: () => void;
-}) {
-  const affordable = canAfford(resources, card.cost);
-  return (
-    <div
-      className="card"
-      style={{
-        ...styles.shopCard,
-        opacity: affordable ? 1 : 0.5,
-        borderColor: card.isInterrupt ? 'rgba(192,57,43,0.5)' : affordable ? 'var(--border-bright)' : 'var(--border)',
-      }}
-    >
-      <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-        {card.isInterrupt && <span className="badge badge-red">INTERRUPT</span>}
-        <span style={styles.cardName}>{card.name}</span>
-      </div>
-      <div style={styles.cardDesc}>{card.description}</div>
-      <div style={{ fontStyle: 'italic', fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>
-        "{card.flavourText}"
-      </div>
-      <ResourceCost cost={card.cost} />
-      <button
-        className="btn btn-gold btn-sm"
-        onClick={onBuy}
-        disabled={!affordable}
-        style={{ marginTop: 8, width: '100%' }}
-      >
-        {affordable ? 'Buy' : 'Can\'t Afford'}
-      </button>
-    </div>
-  );
+function canAffordVoterCard(resources: Resources, card: VoterCard): boolean {
+  for (const [key, val] of Object.entries(card.cost)) {
+    if (val && (resources[key as ResourceType] || 0) < val) return false;
+  }
+  return true;
 }
 
 const styles: Record<string, React.CSSProperties> = {
