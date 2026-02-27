@@ -1,12 +1,13 @@
 import type { Server, Socket } from 'socket.io';
 import type { GameManager, Room } from '../game/GameManager';
-import type { GameState } from '@shasn/shared';
+import type { GameState, Resources, ResourceType } from '@shasn/shared';
 import {
   applyAction,
   drawIdeologyCard,
   advanceTurn,
   GAME_CONFIG,
 } from '@shasn/shared';
+import { AIPlayer } from '../game/AIPlayer';
 
 function broadcastGameState(io: Server, room: Room): void {
   if (!room.gameState) return;
@@ -31,11 +32,44 @@ function applyAutoDrawCard(state: GameState): GameState {
 
 async function runAITurns(io: Server, room: Room): Promise<void> {
   let safety = 0;
-  while (room.gameState && !room.gameState.winner && safety < 60) {
+  while (room.gameState && !room.gameState.winner && safety < 80) {
     safety++;
 
     const gs = room.gameState;
     const currentPlayer = gs.players[gs.currentPlayerIndex];
+
+    // Skip between_turns for AI (they auto-pass)
+    if (gs.phase === 'between_turns') {
+      const { state: advanced } = advanceTurn(gs);
+      room.gameState = applyAutoDrawCard(advanced);
+      broadcastGameState(io, room);
+      if (!room.gameState.winner) {
+        const next = room.gameState.players[room.gameState.currentPlayerIndex];
+        if (!next.isAI) break;
+      }
+      continue;
+    }
+
+    // For choose_starting_resources, handle the setup player
+    if (gs.phase === 'choose_starting_resources') {
+      const setupPlayer = gs.players[gs.setupPlayerIndex];
+      if (!setupPlayer.isAI) break;
+      const ai = room.aiPlayers.get(setupPlayer.id);
+      if (!ai) break;
+      await delay(500);
+      const aiAction = ai.decideAction(room.gameState);
+      if (aiAction.type !== 'choose_starting_resource') break;
+      const { state: newState, error } = applyAction(room.gameState, {
+        type: 'CHOOSE_STARTING_RESOURCE',
+        playerId: setupPlayer.id,
+        resource: aiAction.resource,
+      });
+      if (error) break;
+      room.gameState = newState.phase === 'draw_ideology' ? applyAutoDrawCard(newState) : newState;
+      broadcastGameState(io, room);
+      continue;
+    }
+
     if (!currentPlayer.isAI) break;
 
     const ai = room.aiPlayers.get(currentPlayer.id);
@@ -51,26 +85,26 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
       case 'choose_ideology':
         gameAction = { type: 'CHOOSE_IDEOLOGY', playerId: currentPlayer.id, choice: aiAction.choice };
         break;
+      case 'discard_resources':
+        gameAction = { type: 'DISCARD_RESOURCES', playerId: currentPlayer.id, toDiscard: aiAction.toDiscard };
+        break;
       case 'buy_voter_card':
         gameAction = { type: 'BUY_VOTER_CARD', playerId: currentPlayer.id, cardId: aiAction.cardId };
         break;
       case 'buy_conspiracy_card':
-        gameAction = { type: 'BUY_CONSPIRACY_CARD', playerId: currentPlayer.id, cardId: aiAction.cardId };
-        break;
-      case 'end_buy_phase':
-        gameAction = { type: 'END_BUY_PHASE', playerId: currentPlayer.id };
+        gameAction = { type: 'BUY_CONSPIRACY_CARD', playerId: currentPlayer.id, cardId: aiAction.cardId, payment: aiAction.payment };
         break;
       case 'place_voter':
         gameAction = { type: 'PLACE_VOTER', playerId: currentPlayer.id, zoneId: aiAction.zoneId, voterCardId: aiAction.voterCardId };
         break;
-      case 'end_place_phase':
-        gameAction = { type: 'END_PLACE_PHASE', playerId: currentPlayer.id };
-        break;
       case 'gerrymander':
         gameAction = { type: 'GERRYMANDER', playerId: currentPlayer.id, tokenId: aiAction.tokenId, toZoneId: aiAction.toZoneId };
         break;
-      case 'skip_gerrymander':
-        gameAction = { type: 'END_PLACE_PHASE', playerId: currentPlayer.id };
+      case 'end_turn':
+        gameAction = { type: 'END_TURN', playerId: currentPlayer.id };
+        break;
+      case 'pass_between_turns':
+        gameAction = { type: 'PASS_BETWEEN_TURNS', playerId: currentPlayer.id };
         break;
     }
 
@@ -89,13 +123,30 @@ async function runAITurns(io: Server, room: Room): Promise<void> {
 
     if (room.gameState.winner) break;
 
+    // Check if next player is also AI
     const nextPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
-    if (!nextPlayer.isAI) break;
+    const isNextAI = nextPlayer.isAI;
+
+    // For between_turns, all human players need to act; if current turn just ended
+    if (room.gameState.phase === 'between_turns') {
+      // Auto-pass for AI players during between_turns
+      continue;
+    }
+
+    if (!isNextAI) break;
   }
 }
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Clear any running between-turns timer
+function clearBetweenTurnsTimer(room: Room): void {
+  if (room.betweenTurnsTimer) {
+    clearTimeout(room.betweenTurnsTimer);
+    room.betweenTurnsTimer = null;
+  }
 }
 
 export function registerHandlers(io: Server, socket: Socket, gm: GameManager): void {
@@ -156,28 +207,59 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
       return;
     }
     const { room } = result;
-    io.to(room.code).emit('game_started', { gameState: room.gameState });
+    const firstPlayer = room.gameState?.players[0];
+    io.to(room.code).emit('game_started', {
+      gameState: room.gameState,
+      firstPlayerName: firstPlayer?.name ?? 'Unknown',
+    });
     broadcastGameState(io, room);
 
+    // Handle AI turns during setup (choose_starting_resources)
+    if (room.gameState?.phase === 'choose_starting_resources') {
+      await runAITurns(io, room);
+      broadcastGameState(io, room);
+    }
+
+    // If first player is AI, run their turns
     if (room.gameState?.players[0]?.isAI) {
       await runAITurns(io, room);
       broadcastGameState(io, room);
     }
   });
 
-  const handleAction = async (action: Parameters<typeof applyAction>[1]) => {
+  /** Generic action handler — validates turn and applies action */
+  const handleAction = async (
+    action: Parameters<typeof applyAction>[1],
+    allowAnyPlayer = false
+  ) => {
     const room = gm.getRoom(socket.id);
     if (!room || !room.gameState) return;
 
     const playerId = room.socketToPlayerId.get(socket.id);
     if (!playerId) return;
 
-    const isInterrupt = action.type === 'PLAY_CONSPIRACY';
-    if (!isInterrupt) {
-      const currentPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
-      if (currentPlayer.id !== playerId) {
-        socket.emit('action_error', { message: 'Not your turn' });
-        return;
+    const isAnyPlayerAction = allowAnyPlayer ||
+      action.type === 'PLAY_CONSPIRACY' ||
+      action.type === 'PASS_BETWEEN_TURNS' ||
+      action.type === 'ACCEPT_TRADE' ||
+      action.type === 'DECLINE_TRADE' ||
+      action.type === 'ACCEPT_COALITION' ||
+      action.type === 'DECLINE_COALITION';
+
+    if (!isAnyPlayerAction) {
+      // For setup phase: check setupPlayerIndex
+      if (room.gameState.phase === 'choose_starting_resources' && action.type === 'CHOOSE_STARTING_RESOURCE') {
+        const setupPlayer = room.gameState.players[room.gameState.setupPlayerIndex];
+        if (setupPlayer.id !== playerId) {
+          socket.emit('action_error', { message: 'Not your turn to pick starting resources' });
+          return;
+        }
+      } else {
+        const currentPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
+        if (currentPlayer.id !== playerId) {
+          socket.emit('action_error', { message: 'Not your turn' });
+          return;
+        }
       }
     }
 
@@ -187,11 +269,47 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
       return;
     }
 
-    room.gameState = applyAutoDrawCard(newState);
-    gm.updateGameState(room.code, room.gameState);
+    // Clear any between-turns timer when turn advances
+    if (newState.phase === 'draw_ideology' && room.gameState.phase === 'between_turns') {
+      clearBetweenTurnsTimer(room);
+    }
+
+    let finalState = applyAutoDrawCard(newState);
+    gm.updateGameState(room.code, finalState);
+    room.gameState = finalState;
     broadcastGameState(io, room);
 
     if (room.gameState.winner) return;
+
+    // Start between-turns timeout
+    if (finalState.phase === 'between_turns') {
+      const previousPlayerName = room.gameState.players.find(p => p.id === playerId)?.name ?? 'Unknown';
+      io.to(room.code).emit('between_turns_start', {
+        timeoutMs: GAME_CONFIG.BETWEEN_TURNS_TIMEOUT_MS,
+        previousPlayerName,
+      });
+
+      // Auto-advance after timeout if no one plays interrupt cards
+      clearBetweenTurnsTimer(room);
+      room.betweenTurnsTimer = setTimeout(async () => {
+        if (!room.gameState || room.gameState.phase !== 'between_turns') return;
+        const { state: advanced } = advanceTurn(room.gameState);
+        room.gameState = applyAutoDrawCard(advanced);
+        gm.updateGameState(room.code, room.gameState);
+        broadcastGameState(io, room);
+
+        if (!room.gameState.winner) {
+          const nextPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
+          if (nextPlayer.isAI) {
+            await runAITurns(io, room);
+            broadcastGameState(io, room);
+          }
+        }
+      }, GAME_CONFIG.BETWEEN_TURNS_TIMEOUT_MS);
+
+      // If next player is AI, run their turns after the timer (handled above)
+      return;
+    }
 
     const nextPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
     if (nextPlayer.isAI) {
@@ -200,10 +318,24 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
     }
   };
 
+  // ─── Game Action Handlers ───────────────────────────────────────────────────
+
+  socket.on('choose_starting_resource', ({ resource }: { resource: ResourceType }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'CHOOSE_STARTING_RESOURCE', playerId, resource }, true);
+  });
+
   socket.on('choose_ideology', ({ choice }: { choice: 'A' | 'B' }) => {
     const room = gm.getRoom(socket.id);
     const playerId = room?.socketToPlayerId.get(socket.id);
     if (playerId) handleAction({ type: 'CHOOSE_IDEOLOGY', playerId, choice });
+  });
+
+  socket.on('discard_resources', ({ toDiscard }: { toDiscard: Partial<Resources> }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'DISCARD_RESOURCES', playerId, toDiscard });
   });
 
   socket.on('buy_voter_card', ({ cardId }: { cardId: string }) => {
@@ -212,16 +344,10 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
     if (playerId) handleAction({ type: 'BUY_VOTER_CARD', playerId, cardId });
   });
 
-  socket.on('buy_conspiracy_card', ({ cardId }: { cardId: string }) => {
+  socket.on('buy_conspiracy_card', ({ cardId, payment }: { cardId: string; payment: Partial<Resources> }) => {
     const room = gm.getRoom(socket.id);
     const playerId = room?.socketToPlayerId.get(socket.id);
-    if (playerId) handleAction({ type: 'BUY_CONSPIRACY_CARD', playerId, cardId });
-  });
-
-  socket.on('end_buy_phase', () => {
-    const room = gm.getRoom(socket.id);
-    const playerId = room?.socketToPlayerId.get(socket.id);
-    if (playerId) handleAction({ type: 'END_BUY_PHASE', playerId });
+    if (playerId) handleAction({ type: 'BUY_CONSPIRACY_CARD', playerId, cardId, payment: payment ?? {} });
   });
 
   socket.on('place_voter', ({ zoneId, voterCardId }: { zoneId: string; voterCardId: string }) => {
@@ -230,24 +356,133 @@ export function registerHandlers(io: Server, socket: Socket, gm: GameManager): v
     if (playerId) handleAction({ type: 'PLACE_VOTER', playerId, zoneId, voterCardId });
   });
 
-  socket.on('end_place_phase', () => {
-    const room = gm.getRoom(socket.id);
-    const playerId = room?.socketToPlayerId.get(socket.id);
-    if (playerId) handleAction({ type: 'END_PLACE_PHASE', playerId });
-  });
-
   socket.on('play_conspiracy', ({
     cardId, targetPlayerId, targetZoneId,
   }: { cardId: string; targetPlayerId?: string; targetZoneId?: string }) => {
     const room = gm.getRoom(socket.id);
     const playerId = room?.socketToPlayerId.get(socket.id);
-    if (playerId) handleAction({ type: 'PLAY_CONSPIRACY', playerId, cardId, targetPlayerId, targetZoneId });
+    if (playerId) handleAction({ type: 'PLAY_CONSPIRACY', playerId, cardId, targetPlayerId, targetZoneId }, true);
   });
 
   socket.on('gerrymander', ({ tokenId, toZoneId }: { tokenId: string; toZoneId: string }) => {
     const room = gm.getRoom(socket.id);
     const playerId = room?.socketToPlayerId.get(socket.id);
     if (playerId) handleAction({ type: 'GERRYMANDER', playerId, tokenId, toZoneId });
+  });
+
+  socket.on('use_ideologue_power', (data: {
+    ideologue: string; level: number;
+    targetPlayerId?: string; targetZoneId?: string; targetTokenId?: string;
+    resourcesSpent?: Partial<Resources>; resourcesGained?: Partial<Resources>;
+  }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({
+      type: 'USE_IDEOLOGUE_POWER',
+      playerId,
+      ideologue: data.ideologue as import('@shasn/shared').IdeologueType,
+      level: data.level,
+      targetPlayerId: data.targetPlayerId,
+      targetZoneId: data.targetZoneId,
+      targetTokenId: data.targetTokenId,
+      resourcesSpent: data.resourcesSpent,
+      resourcesGained: data.resourcesGained,
+    });
+  });
+
+  socket.on('propose_coalition', (data: { zoneId: string; targetPlayerId: string; split: [number, number] }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'PROPOSE_COALITION', playerId, ...data });
+  });
+
+  socket.on('accept_coalition', ({ coalitionId }: { coalitionId: string }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'ACCEPT_COALITION', playerId, coalitionId }, true);
+  });
+
+  socket.on('decline_coalition', ({ coalitionId }: { coalitionId: string }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'DECLINE_COALITION', playerId, coalitionId }, true);
+  });
+
+  socket.on('withdraw_coalition', ({ coalitionId }: { coalitionId: string }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'WITHDRAW_COALITION', playerId, coalitionId });
+  });
+
+  socket.on('propose_trade', (data: {
+    targetPlayerId: string; offer: Partial<Resources>; request: Partial<Resources>;
+    offerCardId?: string; requestCardId?: string;
+  }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (!playerId || !room?.gameState) return;
+    handleAction({
+      type: 'PROPOSE_TRADE', playerId,
+      targetPlayerId: data.targetPlayerId,
+      offer: data.offer,
+      request: data.request,
+      offerCardId: data.offerCardId,
+      requestCardId: data.requestCardId,
+    });
+    // Notify the target player
+    const targetSocketId = room.playerIdToSocket.get(data.targetPlayerId);
+    if (targetSocketId && room.gameState) {
+      const trade = room.gameState.pendingTrades.find(t => t.proposerId === playerId && t.targetId === data.targetPlayerId);
+      const proposerName = room.gameState.players.find(p => p.id === playerId)?.name ?? 'Unknown';
+      if (trade) {
+        io.to(targetSocketId).emit('trade_proposed', { trade, proposerName });
+      }
+    }
+  });
+
+  socket.on('accept_trade', ({ tradeId }: { tradeId: string }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'ACCEPT_TRADE', playerId, tradeId }, true);
+  });
+
+  socket.on('decline_trade', ({ tradeId }: { tradeId: string }) => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) handleAction({ type: 'DECLINE_TRADE', playerId, tradeId }, true);
+  });
+
+  socket.on('end_turn', async () => {
+    const room = gm.getRoom(socket.id);
+    const playerId = room?.socketToPlayerId.get(socket.id);
+    if (playerId) await handleAction({ type: 'END_TURN', playerId });
+  });
+
+  socket.on('pass_between_turns', async () => {
+    const room = gm.getRoom(socket.id);
+    if (!room || !room.gameState) return;
+    const playerId = room.socketToPlayerId.get(socket.id);
+    if (!playerId) return;
+
+    const { state: newState, error } = applyAction(room.gameState, { type: 'PASS_BETWEEN_TURNS', playerId });
+    if (error) { socket.emit('action_error', { message: error }); return; }
+
+    let finalState = newState;
+    if (finalState.phase === 'draw_ideology') {
+      clearBetweenTurnsTimer(room);
+      finalState = applyAutoDrawCard(finalState);
+    }
+
+    room.gameState = finalState;
+    gm.updateGameState(room.code, room.gameState);
+    broadcastGameState(io, room);
+
+    if (room.gameState.winner) return;
+    const nextPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
+    if (nextPlayer.isAI) {
+      await runAITurns(io, room);
+      broadcastGameState(io, room);
+    }
   });
 
   socket.on('chat_message', ({ text }: { text: string }) => {

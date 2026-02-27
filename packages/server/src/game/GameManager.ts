@@ -1,4 +1,4 @@
-import type { GameState, Player, LobbyState, LobbyPlayer, AIDifficulty } from '@shasn/shared';
+import type { GameState, Player, LobbyState, LobbyPlayer, AIDifficulty, ResourceType } from '@shasn/shared';
 import {
   createInitialGameState,
   drawIdeologyCard,
@@ -20,6 +20,7 @@ export interface Room {
   aiPlayers: Map<string, AIPlayer>;
   socketToPlayerId: Map<string, string>;
   playerIdToSocket: Map<string, string>;
+  betweenTurnsTimer: ReturnType<typeof setTimeout> | null;
 }
 
 export class GameManager {
@@ -54,6 +55,7 @@ export class GameManager {
       aiPlayers: new Map(),
       socketToPlayerId: new Map([[socketId, playerId]]),
       playerIdToSocket: new Map([[playerId, socketId]]),
+      betweenTurnsTimer: null,
     };
 
     this.rooms.set(roomCode, room);
@@ -167,20 +169,21 @@ export class GameManager {
       majorityVoterCount: 0,
       powersUnlocked: { capitalist: [], showstopper: [], supremo: [], idealist: [] },
       activeEffects: [],
+      startingResourcesRemaining: 0, // will be set in createInitialGameState
     }));
 
     const gameId = nanoid(12);
     room.gameState = createInitialGameState(gameId, players, room.hostId);
     room.lobby = { ...room.lobby, gameStarted: true };
 
-    // Auto-draw first ideology card
-    const { state: withCard } = drawIdeologyCard(room.gameState);
-    room.gameState = withCard;
-
     return { room };
   }
 
-  applyGameAction(socketId: string, action: Parameters<typeof applyAction>[1]): { room: Room; error?: string } | null {
+  applyGameAction(
+    socketId: string,
+    action: Parameters<typeof applyAction>[1],
+    allowAnyPlayer = false
+  ): { room: Room; error?: string } | null {
     const roomCode = this.socketToRoom.get(socketId);
     if (!roomCode) return null;
     const room = this.rooms.get(roomCode);
@@ -189,13 +192,26 @@ export class GameManager {
     const playerId = room.socketToPlayerId.get(socketId);
     if (!playerId) return null;
 
-    // Validate it's the player's turn for non-interrupt actions
-    const { type } = action;
-    const isInterruptAction = type === 'PLAY_CONSPIRACY';
-    if (!isInterruptAction) {
-      const currentPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
-      if (currentPlayer.id !== playerId) {
-        return { room, error: 'Not your turn' };
+    // Validate it's the player's turn for non-interrupt/non-setup actions
+    if (!allowAnyPlayer) {
+      const { type } = action;
+      const isInterruptAction = type === 'PLAY_CONSPIRACY' || type === 'PASS_BETWEEN_TURNS'
+        || type === 'ACCEPT_TRADE' || type === 'DECLINE_TRADE'
+        || type === 'ACCEPT_COALITION' || type === 'DECLINE_COALITION';
+
+      if (!isInterruptAction) {
+        const currentPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
+        if (currentPlayer.id !== playerId) {
+          return { room, error: 'Not your turn' };
+        }
+      }
+
+      // For choose_starting_resources, only the setupPlayerIndex player can pick
+      if (type === 'CHOOSE_STARTING_RESOURCE') {
+        const setupPlayer = room.gameState.players[room.gameState.setupPlayerIndex];
+        if (setupPlayer.id !== playerId) {
+          return { room, error: 'Not your turn to pick starting resources' };
+        }
       }
     }
 

@@ -1,4 +1,4 @@
-import type { Zone, VoterCard } from './types';
+import type { Zone } from './types';
 
 // ─── Board Zones ─────────────────────────────────────────────────────────────
 
@@ -107,135 +107,38 @@ export const PLAYER_COLORS = [
 
 export const PLAYER_COLOR_NAMES = ['Red', 'Blue', 'Green', 'Orange', 'Purple'];
 
-// ─── Voter Cards Shop ─────────────────────────────────────────────────────────
-
-export const VOTER_CARDS: VoterCard[] = [
-  // 1-peg cards
-  {
-    id: 'vc_door_knocker',
-    name: 'Door Knocker',
-    pegs: 1,
-    cost: { campaignFunds: 1 },
-    description: 'Old-fashioned ground game. Place 1 voter.',
-  },
-  {
-    id: 'vc_pamphlet',
-    name: 'Pamphlet Drop',
-    pegs: 1,
-    cost: { mediaAttention: 1 },
-    description: 'Flood the zone with flyers. Place 1 voter.',
-  },
-  {
-    id: 'vc_local_leader',
-    name: 'Local Leader',
-    pegs: 1,
-    cost: { publicTrust: 1 },
-    description: 'A respected community figure endorses you. Place 1 voter.',
-  },
-  {
-    id: 'vc_street_team',
-    name: 'Street Team',
-    pegs: 1,
-    cost: { streetClout: 1 },
-    description: 'Boots on the ground. Place 1 voter.',
-  },
-  // 2-peg cards
-  {
-    id: 'vc_paid_ad',
-    name: 'Paid Advertisement',
-    pegs: 2,
-    cost: { campaignFunds: 2 },
-    description: 'Money talks loudly. Place 2 voters.',
-  },
-  {
-    id: 'vc_rally',
-    name: 'Community Rally',
-    pegs: 2,
-    cost: { publicTrust: 1, streetClout: 1 },
-    description: 'Bring the people together. Place 2 voters.',
-  },
-  {
-    id: 'vc_press_conf',
-    name: 'Press Conference',
-    pegs: 2,
-    cost: { mediaAttention: 2 },
-    description: 'All eyes on you. Place 2 voters.',
-  },
-  {
-    id: 'vc_union',
-    name: 'Union Support',
-    pegs: 2,
-    cost: { campaignFunds: 1, streetClout: 1 },
-    description: 'Organised labour backs you. Place 2 voters.',
-  },
-  {
-    id: 'vc_town_hall',
-    name: 'Town Hall Meeting',
-    pegs: 2,
-    cost: { publicTrust: 2 },
-    description: 'Earn trust face-to-face. Place 2 voters.',
-  },
-  // 3-peg cards
-  {
-    id: 'vc_corporate_donor',
-    name: 'Corporate Donor',
-    pegs: 3,
-    cost: { campaignFunds: 3 },
-    description: 'Big money, big influence. Place 3 voters.',
-  },
-  {
-    id: 'vc_mass_rally',
-    name: 'Mass Rally',
-    pegs: 3,
-    cost: { streetClout: 2, publicTrust: 1 },
-    description: 'Thousands fill the streets. Place 3 voters.',
-  },
-  {
-    id: 'vc_media_blitz',
-    name: 'Media Blitz',
-    pegs: 3,
-    cost: { mediaAttention: 2, campaignFunds: 1 },
-    description: 'Saturate every screen. Place 3 voters.',
-  },
-  {
-    id: 'vc_grassroots',
-    name: 'Grassroots Drive',
-    pegs: 3,
-    cost: { campaignFunds: 1, mediaAttention: 1, publicTrust: 1, streetClout: 1 },
-    description: 'A true coalition of the people. Place 3 voters.',
-  },
-];
-
 // ─── Ideologue Power Thresholds ───────────────────────────────────────────────
+// Only 2 tiers: 4 cards (L4) and 6 cards (L6)
 
-export const POWER_THRESHOLDS = [3, 6, 9, 12];
+export const POWER_THRESHOLDS = [4, 6];
 
-// Descriptions of powers at each threshold
+// Descriptions of powers at each threshold (per rulebook)
 export const IDEOLOGUE_POWERS: Record<string, Record<number, string>> = {
   capitalist: {
-    3: 'Tax Break: Gain +1 Campaign Fund whenever you buy a voter card.',
-    6: 'Investor Class: Your 3-peg voter cards cost 1 less Campaign Fund.',
-    9: 'Monopoly: Once per turn, steal 1 Campaign Fund from any player.',
-    12: 'Economic Dominance: Immune to conspiracy cards that drain resources.',
+    4: 'Open Market: Trade 1 resource with the reserve for any 2 resources of your choice.',
+    6: 'Land Grab: Evict up to 2 voters from the board (including majority voters). Evicted voters return to owner\'s hand.',
   },
   showstopper: {
-    3: 'Spotlight: Gain +1 Media Attention at the start of each turn.',
-    6: 'Prime Time: Your press conference and media blitz cards place 1 extra voter.',
-    9: 'Viral Moment: After placing voters, may move 1 voter to an adjacent zone.',
-    12: 'Celebrity Status: Draw 2 ideology cards, choose which to answer.',
+    4: 'Echo Chamber: Gain +1 bonus voter per Vote Bank Card you buy this turn, up to 3 cards.',
+    6: 'Targeted Marketing: Spend 2 Media Attention + 3 any resources to convert 2 opponent voters in the same zone into yours (including majority voters).',
   },
   supremo: {
-    3: 'Iron Fist: Once per turn, remove 1 non-majority voter from any zone.',
-    6: 'Gerrymandering Expert: After forming a majority, move 2 voters instead of 1.',
-    9: 'State Control: May freeze one zone (no new voters) for one turn.',
-    12: 'Absolute Power: After any majority forms (even opponents), gain 2 of any resource.',
+    4: 'Donations: Snatch up to 2 resources from other players (no trade, just take).',
+    6: 'Civil Disobedience: Spend 1 resource to discard an opponent\'s voter (including majority voters), up to 2× per turn.',
   },
   idealist: {
-    3: 'Grass Roots: Gain +1 Public Trust at the start of each turn.',
-    6: 'People Power: Street Team and Local Leader cards each place 1 extra voter.',
-    9: 'Coalition Builder: Once per turn, move one of your voters to any adjacent zone free.',
-    12: 'Revolution: Once per game, place 3 voters in any zone for free.',
+    4: 'Blind Faith: The marked resource on Vote Bank Cards costs 0 for you, up to 3 cards per turn.',
+    6: 'Mass Mobilisation: You may gerrymander 2 voters per majority held instead of 1.',
   },
+};
+
+// Passive power: every 2 cards of a type = +1 matching resource per turn
+// Matching resources: capitalist→campaignFunds, showstopper→mediaAttention, supremo→streetClout, idealist→publicTrust
+export const IDEOLOGUE_PASSIVE_RESOURCE: Record<string, string> = {
+  capitalist: 'campaignFunds',
+  showstopper: 'mediaAttention',
+  supremo: 'streetClout',
+  idealist: 'publicTrust',
 };
 
 // ─── Game Config ──────────────────────────────────────────────────────────────
@@ -243,15 +146,12 @@ export const IDEOLOGUE_POWERS: Record<string, Record<number, string>> = {
 export const GAME_CONFIG = {
   MIN_PLAYERS: 2,
   MAX_PLAYERS: 5,
-  CONSPIRACY_SHOP_SIZE: 4,    // visible conspiracy cards at once
-  STARTING_RESOURCES: {
-    campaignFunds: 2,
-    mediaAttention: 2,
-    publicTrust: 2,
-    streetClout: 2,
-  } as import('./types').Resources,
+  CONSPIRACY_SHOP_SIZE: 4,   // visible conspiracy cards at once
+  HQ_MAT_SIZE: 3,            // vote bank cards face-up on HQ Mat
+  RESOURCE_CAP: 12,          // max total resources a player can hold
   AI_TURN_DELAY_MS: 1200,
   TOTAL_ZONES: 9,
+  BETWEEN_TURNS_TIMEOUT_MS: 15000, // 15s window for between-turns conspiracy
 };
 
 // ─── Resource Icons ───────────────────────────────────────────────────────────
@@ -275,6 +175,13 @@ export const IDEOLOGUE_ICONS: Record<string, string> = {
   showstopper: '🎭',
   supremo: '⚡',
   idealist: '🌿',
+};
+
+export const IDEOLOGUE_LABELS: Record<string, string> = {
+  capitalist: 'Capitalist',
+  showstopper: 'Showman',
+  supremo: 'Supremo',
+  idealist: 'Idealist',
 };
 
 export const IDEOLOGUE_COLORS: Record<string, string> = {
