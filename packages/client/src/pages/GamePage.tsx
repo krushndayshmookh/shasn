@@ -36,23 +36,20 @@ export function GamePage() {
       <PhaseBar />
 
       <div style={styles.layout}>
-        {/* ── Left: Players + Conspiracy Hand ── */}
+        {/* Col 1: Players + Conspiracy Hand */}
         <aside style={styles.leftSidebar}>
           <PlayerPanel />
           {myPlayer && <ConspiracyCardHand />}
         </aside>
 
-        {/* ── Center: Board ONLY (stable, no layout shift) ── */}
+        {/* Col 2: Board (fills remaining space) */}
         <main style={styles.center}>
           <Board />
-
-          {/* Minimal overlay hints on the board area */}
           {hasPendingVoters && isMyAction && (
             <div style={styles.boardHint}>
               📍 Click a zone to place {myPlayer!.pendingVoterCards.length} pending voter{myPlayer!.pendingVoterCards.length > 1 ? 's' : ''}
             </div>
           )}
-
           {phase === 'action_phase' && !isMyTurn && (
             <div style={styles.boardHint}>
               Waiting for {gameState.players[gameState.currentPlayerIndex].name}...
@@ -60,71 +57,57 @@ export function GamePage() {
           )}
         </main>
 
-        {/* ── Right: Play Area (top) + Log/Chat (bottom) ── */}
-        <aside style={styles.rightPanel}>
-          {/* Play Area — scrollable, phase-dependent */}
-          <div style={styles.playArea}>
-            {actionError && (
-              <div style={styles.actionError}>⚠ {actionError}</div>
-            )}
+        {/* Col 3: Play Area */}
+        <aside style={styles.playArea}>
+          {actionError && (
+            <div style={styles.actionError}>⚠ {actionError}</div>
+          )}
 
-            {/* Setup */}
-            {phase === 'choose_starting_resources' && <StartingResourcePicker />}
+          {phase === 'choose_starting_resources' && <StartingResourcePicker />}
+          {phase === 'resolve_ideology' && gameState.currentIdeologyCard && <IdeologyCardPanel />}
+          {phase === 'resource_discard' && <ResourceDiscardPanel />}
+          {phase === 'between_turns' && <BetweenTurnsPanel />}
 
-            {/* Ideology */}
-            {phase === 'resolve_ideology' && gameState.currentIdeologyCard && <IdeologyCardPanel />}
-
-            {/* Resource discard */}
-            {phase === 'resource_discard' && <ResourceDiscardPanel />}
-
-            {/* Between turns */}
-            {phase === 'between_turns' && <BetweenTurnsPanel />}
-
-            {/* Action phase — card shop, gerrymander, powers, trade, coalition, end turn */}
-            {isMyAction && (
-              <>
-                <CardShop />
-                <GerrymanderPanel />
-                <IdeologuePowerPanel />
-                <div style={styles.actionRow}>
-                  <TradePanel />
-                  <CoalitionPanel />
-                </div>
-                <button className="btn btn-gold" onClick={endTurn} style={{ width: '100%' }}>
-                  End Turn
-                </button>
-              </>
-            )}
-
-            {/* Nothing to do — show a quiet state */}
-            {phase === 'action_phase' && !isMyTurn && (
-              <div style={styles.quietState}>
-                It's {gameState.players[gameState.currentPlayerIndex].name}'s turn.
-                You can play interrupt conspiracy cards from your hand.
-              </div>
-            )}
-          </div>
-
-          {/* Log/Chat — fixed at bottom */}
-          <div style={styles.logChat}>
-            <div style={styles.tabs}>
-              <button
-                className={`btn btn-sm ${rightTab === 'log' ? 'btn-gold' : 'btn-ghost'}`}
-                onClick={() => setRightTab('log')}
-                style={{ flex: 1 }}
-              >
-                Log
+          {isMyAction && (
+            <>
+              <CardShop />
+              <GerrymanderPanel />
+              <IdeologuePowerPanel />
+              <TradePanel />
+              <CoalitionPanel />
+              <button className="btn btn-gold" onClick={endTurn} style={{ width: '100%' }}>
+                End Turn
               </button>
-              <button
-                className={`btn btn-sm ${rightTab === 'chat' ? 'btn-gold' : 'btn-ghost'}`}
-                onClick={() => setRightTab('chat')}
-                style={{ flex: 1 }}
-              >
-                Chat
-              </button>
+            </>
+          )}
+
+          {phase === 'action_phase' && !isMyTurn && (
+            <div style={styles.quietState}>
+              It's {gameState.players[gameState.currentPlayerIndex].name}'s turn.
+              You can play interrupt conspiracy cards from your hand.
             </div>
-            {rightTab === 'chat' ? <Chat /> : <GameLog />}
+          )}
+        </aside>
+
+        {/* Col 4: Log / Chat */}
+        <aside style={styles.logChatCol}>
+          <div style={styles.tabs}>
+            <button
+              className={`btn btn-sm ${rightTab === 'log' ? 'btn-gold' : 'btn-ghost'}`}
+              onClick={() => setRightTab('log')}
+              style={{ flex: 1 }}
+            >
+              Log
+            </button>
+            <button
+              className={`btn btn-sm ${rightTab === 'chat' ? 'btn-gold' : 'btn-ghost'}`}
+              onClick={() => setRightTab('chat')}
+              style={{ flex: 1 }}
+            >
+              Chat
+            </button>
           </div>
+          {rightTab === 'chat' ? <Chat /> : <GameLog />}
         </aside>
       </div>
     </div>
@@ -142,19 +125,15 @@ const styles: Record<string, React.CSSProperties> = {
   layout: {
     flex: 1,
     display: 'grid',
-    gridTemplateColumns: '260px 1fr 380px',
+    gridTemplateColumns: '220px 1fr 320px 220px',
     overflow: 'hidden',
   },
-
-  // Left
   leftSidebar: {
     borderRight: '1px solid var(--border)',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
   },
-
-  // Center — board only, centered
   center: {
     overflow: 'auto',
     display: 'flex',
@@ -177,26 +156,16 @@ const styles: Record<string, React.CSSProperties> = {
     whiteSpace: 'nowrap',
     zIndex: 10,
   },
-
-  // Right — split: play area (top, flex) + log/chat (bottom, fixed)
-  rightPanel: {
-    borderLeft: '1px solid var(--border)',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-  },
   playArea: {
-    flex: 1,
+    borderLeft: '1px solid var(--border)',
     overflowY: 'auto',
     padding: '10px',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
   },
-  logChat: {
-    height: 200,
-    minHeight: 160,
-    borderTop: '1px solid var(--border)',
+  logChatCol: {
+    borderLeft: '1px solid var(--border)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -206,13 +175,6 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 4,
     padding: '6px 8px',
     borderBottom: '1px solid var(--border)',
-  },
-
-  // Action phase
-  actionRow: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: 8,
   },
   actionError: {
     background: 'rgba(192,57,43,0.15)',
