@@ -29,13 +29,12 @@ export function GameLog() {
 
   return (
     <div style={styles.container}>
-      {[...gameState.log].reverse().map((entry, i) => (
+      {gameState.log.map((entry, i) => (
         <div
           key={i}
           style={{
             ...styles.entry,
             color: LOG_COLORS[entry.type] ?? 'var(--text-secondary)',
-            opacity: 1 - i * 0.04,
           }}
         >
           <span style={styles.prefix}>{LOG_PREFIXES[entry.type] ?? '·'}</span>
@@ -53,7 +52,7 @@ const styles: Record<string, React.CSSProperties> = {
     overflowY: 'auto',
     padding: '10px 12px',
     display: 'flex',
-    flexDirection: 'column-reverse',
+    flexDirection: 'column',
     gap: 6,
   },
   entry: {
