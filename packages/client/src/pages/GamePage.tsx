@@ -142,7 +142,7 @@ const styles: Record<string, React.CSSProperties> = {
   layout: {
     flex: 1,
     display: 'grid',
-    gridTemplateColumns: '200px 1fr 320px',
+    gridTemplateColumns: '260px 1fr 380px',
     overflow: 'hidden',
   },
 
@@ -159,10 +159,9 @@ const styles: Record<string, React.CSSProperties> = {
     overflow: 'auto',
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
     padding: '16px',
     position: 'relative',
+    minWidth: 0,
   },
   boardHint: {
     position: 'absolute',
