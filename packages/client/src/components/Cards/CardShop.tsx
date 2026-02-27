@@ -162,46 +162,45 @@ export function CardShop() {
         </div>
       )}
 
-      {/* Conspiracy cards */}
+      {/* Conspiracy cards — face down, only cost visible */}
       {activeTab === 'conspiracy' && (
         <div style={styles.cardGrid}>
-          {gameState.availableConspiracyCards.length === 0 && (
+          {gameState.availableConspiracyCards.length === 0 ? (
             <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No conspiracy cards available.</div>
-          )}
-          {gameState.availableConspiracyCards.map(card => {
-            const canAffordIt = totalResources(resources) >= card.cost;
+          ) : (() => {
+            const topCard = gameState.availableConspiracyCards[0];
+            const canAffordIt = totalResources(resources) >= topCard.cost;
             return (
-              <div
-                key={card.id}
-                className="card"
-                style={{
-                  ...styles.shopCard,
-                  opacity: canAffordIt ? 1 : 0.5,
-                  borderColor: card.isInterrupt ? 'rgba(192,57,43,0.5)' : canAffordIt ? 'var(--border-bright)' : 'var(--border)',
-                }}
-              >
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-                  {card.isInterrupt && <span className="badge badge-red">INTERRUPT</span>}
-                  <span style={styles.cardName}>{card.name}</span>
+              <div className="card" style={{
+                ...styles.shopCard,
+                opacity: canAffordIt ? 1 : 0.6,
+                borderColor: 'var(--border-bright)',
+                textAlign: 'center',
+              }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🃏</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-primary)', marginBottom: 4 }}>
+                  Conspiracy Card
                 </div>
-                <div style={styles.cardDesc}>{card.description}</div>
-                <div style={{ fontStyle: 'italic', fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
-                  "{card.flavourText}"
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+                  Face down — buy to reveal
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Cost: {card.cost} any resources
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gold)', marginBottom: 8 }}>
+                  Cost: {topCard.cost} any resources
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+                  {gameState.availableConspiracyCards.length} card{gameState.availableConspiracyCards.length !== 1 ? 's' : ''} remaining in deck
                 </div>
                 <button
                   className="btn btn-gold btn-sm"
-                  onClick={() => setPayingFor(card)}
+                  onClick={() => setPayingFor(topCard)}
                   disabled={!canAffordIt}
-                  style={{ marginTop: 6, width: '100%' }}
+                  style={{ width: '100%' }}
                 >
-                  {canAffordIt ? 'Buy' : "Can't Afford"}
+                  {canAffordIt ? 'Buy Top Card' : "Can't Afford"}
                 </button>
               </div>
             );
-          })}
+          })()}
         </div>
       )}
     </div>
