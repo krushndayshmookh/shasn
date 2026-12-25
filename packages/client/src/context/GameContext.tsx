@@ -148,7 +148,10 @@ const GameContext = createContext<GameContextValue | null>(null);
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
-const SERVER_URL = 'http://localhost:3001';
+// Dev: the server runs separately on :3001. Production build: the server also serves
+// this page, so connect to the page's own origin unless VITE_SERVER_URL was set at build.
+const SERVER_URL: string | undefined =
+  import.meta.env.VITE_SERVER_URL || (import.meta.env.DEV ? 'http://localhost:3001' : undefined);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -156,7 +159,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const notifCounter = useRef(0);
 
   useEffect(() => {
-    const socket = io(SERVER_URL, { autoConnect: true });
+    const socket = SERVER_URL ? io(SERVER_URL, { autoConnect: true }) : io({ autoConnect: true });
     socketRef.current = socket;
     dispatch({ type: 'SET_SOCKET', socket });
 

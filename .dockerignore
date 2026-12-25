@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.gitignore
+**/.env
+**/.env.*
+k8s
+scripts
+secrets
+memory
+*.md
+*.pdf
